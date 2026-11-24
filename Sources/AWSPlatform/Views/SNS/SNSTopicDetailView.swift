@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 struct SNSTopicDetailView: View {
@@ -73,11 +72,7 @@ struct SNSTopicDetailView: View {
             HStack(alignment: .top, spacing: 6) {
                 Text(topic.arn).font(.caption.monospaced()).foregroundColor(.secondary)
                     .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-                Button {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(topic.arn, forType: .string)
-                } label: { Image(systemName: "doc.on.doc") }
-                .buttonStyle(.borderless).help(L10n.text("Copy topic ARN", locale: locale)).accessibilityLabel(L10n.text("Copy topic ARN", locale: locale))
+                CopyButton(value: topic.arn, label: "Copy topic ARN")
             }
         }
         .padding(16)

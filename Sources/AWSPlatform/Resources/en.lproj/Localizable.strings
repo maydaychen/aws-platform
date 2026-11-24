@@ -293,6 +293,7 @@
 "Content-based deduplication" = "Content-based deduplication";
 "Continent" = "Continent";
 "Contributor: %@" = "Contributor: %@";
+"Copied" = "Copied";
 "Copy ARN" = "Copy ARN";
 "Copy alarm ARN" = "Copy alarm ARN";
 "Copy endpoint" = "Copy endpoint";

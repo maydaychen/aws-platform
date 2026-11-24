@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 struct SecurityGroupDetailView: View {
@@ -78,11 +77,7 @@ struct SecurityGroupDetailView: View {
             }
             HStack(spacing: 6) {
                 Text(group.id).font(.caption.monospaced()).foregroundColor(.secondary).textSelection(.enabled)
-                Button {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(group.id, forType: .string)
-                } label: { Image(systemName: "doc.on.doc") }
-                .buttonStyle(.borderless).help(L10n.text("Copy security group ID", locale: locale)).accessibilityLabel(L10n.text("Copy security group ID", locale: locale))
+                CopyButton(value: group.id, label: "Copy security group ID")
             }
             if vm.isStale {
                 Text(L10n.text("Showing previously loaded security group configuration.", locale: locale))

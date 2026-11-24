@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 enum ELBDisplay {
@@ -107,11 +106,7 @@ struct ELBDetailHeader: View {
             HStack(alignment: .top, spacing: 6) {
                 Text(arn).font(.caption.monospaced()).foregroundColor(.secondary)
                     .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-                Button {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(arn, forType: .string)
-                } label: { Image(systemName: "doc.on.doc") }
-                .buttonStyle(.borderless).help(L10n.text("Copy ARN", locale: locale)).accessibilityLabel(L10n.text("Copy ARN", locale: locale))
+                CopyButton(value: arn, label: "Copy ARN")
             }
         }
         .padding(16)

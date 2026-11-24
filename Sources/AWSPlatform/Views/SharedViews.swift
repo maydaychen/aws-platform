@@ -230,21 +230,152 @@ struct NoticeBanner: View {
     }
 }
 
-struct CopyButton: View {
+@MainActor
+final class CopyFeedbackState: ObservableObject {
+    static let defaultDurationNanoseconds: UInt64 = 1_500_000_000
+
+    @Published private(set) var isCopied = false
+    private var resetTask: Task<Void, Never>?
+    private var generation: UInt64 = 0
+
+    deinit {
+        resetTask?.cancel()
+    }
+
+    @discardableResult
+    func copy(
+        _ value: String,
+        feedbackDurationNanoseconds: UInt64 = defaultDurationNanoseconds,
+        performCopy: ((String) -> Bool)? = nil
+    ) -> Bool {
+        let didCopy = performCopy?(value) ?? Self.copyToPasteboard(value)
+        guard didCopy else {
+            reset()
+            return false
+        }
+        resetTask?.cancel()
+        generation &+= 1
+        let expectedGeneration = generation
+        isCopied = true
+        resetTask = Task { @MainActor [weak self] in
+            do {
+                try await Task.sleep(nanoseconds: feedbackDurationNanoseconds)
+            } catch {
+                return
+            }
+            guard !Task.isCancelled, let self, self.generation == expectedGeneration else { return }
+            self.isCopied = false
+            self.resetTask = nil
+        }
+        return true
+    }
+
+    func reset() {
+        generation &+= 1
+        resetTask?.cancel()
+        resetTask = nil
+        if isCopied {
+            isCopied = false
+        }
+    }
+
+    static func copyToPasteboard(_ value: String, pasteboard: NSPasteboard = .general) -> Bool {
+        pasteboard.clearContents()
+        return pasteboard.setString(value, forType: .string)
+    }
+}
+
+struct ObservedCopyButton: View {
     @Environment(\.locale) private var locale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject var feedback: CopyFeedbackState
     let value: String
     let label: String
+    var bordered = false
+    var showsIdleTitle = false
+    var feedbackDurationNanoseconds: UInt64 = CopyFeedbackState.defaultDurationNanoseconds
+    var copyAction: ((String) -> Bool)?
 
     var body: some View {
-        Button {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(value, forType: .string)
-        } label: {
-            Image(systemName: "doc.on.doc")
+        let helpText = L10n.text(feedback.isCopied ? "Copied" : label, locale: locale)
+        button
+            .help(helpText)
+            .accessibilityLabel(helpText)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: feedback.isCopied)
+            .onChange(of: value) { _ in
+                feedback.reset()
+            }
+    }
+
+    @ViewBuilder
+    private var button: some View {
+        if bordered {
+            rawButton
+        } else {
+            rawButton.buttonStyle(.borderless)
         }
-        .buttonStyle(.borderless)
-        .help(L10n.text(label, locale: locale))
-        .accessibilityLabel(L10n.text(label, locale: locale))
+    }
+
+    private var rawButton: some View {
+        Button {
+            _ = feedback.copy(
+                value,
+                feedbackDurationNanoseconds: feedbackDurationNanoseconds,
+                performCopy: copyAction
+            )
+        } label: {
+            if feedback.isCopied {
+                HStack(spacing: 4) {
+                    Image(systemName: "checkmark")
+                    Text(L10n.text("Copied", locale: locale))
+                        .font(.caption.weight(.medium))
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                .foregroundColor(.green)
+            } else if showsIdleTitle {
+                Text(L10n.text(label, locale: locale))
+            } else {
+                Image(systemName: "doc.on.doc")
+            }
+        }
+    }
+}
+
+struct CopyButton: View {
+    let value: String
+    let label: String
+    var bordered: Bool
+    var showsIdleTitle: Bool
+    var feedbackDurationNanoseconds: UInt64
+    var copyAction: ((String) -> Bool)?
+    @StateObject private var feedback = CopyFeedbackState()
+
+    init(
+        value: String,
+        label: String,
+        bordered: Bool = false,
+        showsIdleTitle: Bool = false,
+        feedbackDurationNanoseconds: UInt64 = CopyFeedbackState.defaultDurationNanoseconds,
+        copyAction: ((String) -> Bool)? = nil
+    ) {
+        self.value = value
+        self.label = label
+        self.bordered = bordered
+        self.showsIdleTitle = showsIdleTitle
+        self.feedbackDurationNanoseconds = feedbackDurationNanoseconds
+        self.copyAction = copyAction
+    }
+
+    var body: some View {
+        ObservedCopyButton(
+            feedback: feedback,
+            value: value,
+            label: label,
+            bordered: bordered,
+            showsIdleTitle: showsIdleTitle,
+            feedbackDurationNanoseconds: feedbackDurationNanoseconds,
+            copyAction: copyAction
+        )
     }
 }
 

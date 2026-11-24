@@ -293,6 +293,7 @@
 "Content-based deduplication" = "基于内容去重";
 "Continent" = "洲";
 "Contributor: %@" = "贡献者：%1$@";
+"Copied" = "已复制";
 "Copy ARN" = "复制 ARN";
 "Copy alarm ARN" = "复制告警 ARN";
 "Copy endpoint" = "复制端点";

@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 struct EC2DetailHeaderView: View {
@@ -10,6 +9,31 @@ struct EC2DetailHeaderView: View {
     let canToggleFavorite: Bool
     let onToggleFavorite: (() -> Void)?
     let onShowRelationships: (() -> Void)?
+    let copyFeedbackDurationNanoseconds: UInt64
+    let copyAction: ((String) -> Bool)?
+    @StateObject private var copyFeedback = CopyFeedbackState()
+
+    init(
+        instance: EC2InstanceModel,
+        scope: MonitoringScope?,
+        isCurrentSelection: Bool,
+        isFavorite: Bool,
+        canToggleFavorite: Bool,
+        onToggleFavorite: (() -> Void)?,
+        onShowRelationships: (() -> Void)?,
+        copyFeedbackDurationNanoseconds: UInt64 = CopyFeedbackState.defaultDurationNanoseconds,
+        copyAction: ((String) -> Bool)? = nil
+    ) {
+        self.instance = instance
+        self.scope = scope
+        self.isCurrentSelection = isCurrentSelection
+        self.isFavorite = isFavorite
+        self.canToggleFavorite = canToggleFavorite
+        self.onToggleFavorite = onToggleFavorite
+        self.onShowRelationships = onShowRelationships
+        self.copyFeedbackDurationNanoseconds = copyFeedbackDurationNanoseconds
+        self.copyAction = copyAction
+    }
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -43,12 +67,14 @@ struct EC2DetailHeaderView: View {
         VStack(alignment: .trailing, spacing: WorkspaceLayout.detailActionSpacing) {
             EC2ConnectButton(instance: instance, scope: scope, isCurrentSelection: isCurrentSelection)
             HStack(spacing: WorkspaceLayout.detailActionSpacing) {
-                Button {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(instance.instanceId, forType: .string)
-                } label: { Image(systemName: "doc.on.doc") }
-                .help(L10n.text("Copy instance ID", locale: locale))
-                .accessibilityLabel(L10n.text("Copy instance ID", locale: locale))
+                ObservedCopyButton(
+                    feedback: copyFeedback,
+                    value: instance.instanceId,
+                    label: "Copy instance ID",
+                    bordered: true,
+                    feedbackDurationNanoseconds: copyFeedbackDurationNanoseconds,
+                    copyAction: copyAction
+                )
                 .accessibilityIdentifier("ec2.copyID")
                 if let onToggleFavorite {
                     Button(action: onToggleFavorite) { Image(systemName: isFavorite ? "star.fill" : "star") }

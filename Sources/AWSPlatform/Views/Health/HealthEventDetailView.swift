@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 struct HealthEventDetailView: View {
@@ -74,11 +73,7 @@ struct HealthEventDetailView: View {
             HStack(alignment: .top, spacing: 6) {
                 Text(event.arn).font(.caption.monospaced()).foregroundColor(.secondary)
                     .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-                Button {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(event.arn, forType: .string)
-                } label: { Image(systemName: "doc.on.doc") }
-                .buttonStyle(.borderless).help(L10n.text("Copy event ARN", locale: locale)).accessibilityLabel(L10n.text("Copy event ARN", locale: locale))
+                CopyButton(value: event.arn, label: "Copy event ARN")
             }
         }
         .padding(16)

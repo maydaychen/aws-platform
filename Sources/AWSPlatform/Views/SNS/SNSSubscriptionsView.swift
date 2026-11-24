@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 struct SNSSubscriptionsView: View {
@@ -71,11 +70,7 @@ struct SNSSubscriptionsView: View {
                     }
                     .disabled(vm.scope == nil)
                     if isRevealed {
-                        Button {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(endpoint, forType: .string)
-                        } label: { Image(systemName: "doc.on.doc") }
-                        .help(L10n.text("Copy visible endpoint", locale: locale)).accessibilityLabel(L10n.text("Copy visible endpoint", locale: locale))
+                        CopyButton(value: endpoint, label: "Copy visible endpoint", bordered: true)
                     }
                 }
                 if isRevealed {

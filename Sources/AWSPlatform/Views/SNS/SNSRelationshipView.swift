@@ -240,10 +240,14 @@ struct SNSRelationshipView: View {
             if revealed {
                 Text(SNSDisplay.returned(endpoint, locale: locale)).font(.caption.monospaced()).textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
-                Button(L10n.text("Copy endpoint", locale: locale)) {
-                    guard endpointVisibility.isRevealed(subscription, scope: activeScope, topicARN: topic.arn) else { return }
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(endpoint, forType: .string)
+                CopyButton(
+                    value: endpoint,
+                    label: "Copy endpoint",
+                    bordered: true,
+                    showsIdleTitle: true
+                ) { value in
+                    guard endpointVisibility.isRevealed(subscription, scope: activeScope, topicARN: topic.arn) else { return false }
+                    return CopyFeedbackState.copyToPasteboard(value)
                 }
             }
         } else {

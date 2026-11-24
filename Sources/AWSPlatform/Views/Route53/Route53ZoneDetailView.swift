@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 struct Route53ZoneDetailView: View {
@@ -84,11 +83,7 @@ struct Route53ZoneDetailView: View {
                 .font(.caption).foregroundColor(.secondary)
             HStack(spacing: 6) {
                 Text(zone.id).font(.caption.monospaced()).foregroundColor(.secondary).textSelection(.enabled)
-                Button {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(zone.id, forType: .string)
-                } label: { Image(systemName: "doc.on.doc") }
-                .buttonStyle(.borderless).help(L10n.text("Copy hosted zone ID", locale: locale)).accessibilityLabel(L10n.text("Copy hosted zone ID", locale: locale))
+                CopyButton(value: zone.id, label: "Copy hosted zone ID")
             }
         }
         .padding(16)

@@ -217,10 +217,31 @@ struct NoticeBanner: View {
     let message: String
 
     var body: some View {
+        let actions = PermissionDiagnostic.extractActions(from: message)
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "exclamationmark.triangle.fill").foregroundColor(.orange)
-            Text(L10n.text(message, locale: locale)).foregroundColor(.secondary).textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(L10n.text(message, locale: locale)).foregroundColor(.secondary).textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !actions.isEmpty {
+                    HStack(spacing: 6) {
+                        Text(actions.joined(separator: ", "))
+                            .font(.caption2.monospaced())
+                            .foregroundColor(.secondary)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                        if let snippet = PermissionDiagnostic.policySnippet(actions: actions) {
+                            CopyButton(
+                                value: snippet,
+                                label: "Copy IAM policy",
+                                bordered: true,
+                                showsIdleTitle: true
+                            )
+                        }
+                    }
+                }
+            }
             Spacer(minLength: 0)
         }
         .font(.caption)

@@ -5,6 +5,8 @@ struct LambdaLogsView: View {
     @ObservedObject var vm: LambdaLogsViewModel
     let scope: MonitoringScope?
     let context: LambdaLogContext?
+    @State private var localHighlightQuery = ""
+    @State private var autoFormatJSON = true
 
     var body: some View {
         ScrollView {
@@ -29,8 +31,27 @@ struct LambdaLogsView: View {
                 if !canSearch || vm.events.isEmpty {
                     emptyState
                 } else {
+                    HStack(spacing: 10) {
+                        TextField(L10n.text("Highlight in loaded events (local)", locale: locale), text: $localHighlightQuery)
+                            .textFieldStyle(.roundedBorder)
+                        Toggle(L10n.text("Format JSON", locale: locale), isOn: $autoFormatJSON)
+                            .toggleStyle(.checkbox)
+                    }
+                    let highlightTerms = LogMessageFormatting.highlightTerms(
+                        localQuery: localHighlightQuery,
+                        filterPattern: vm.query?.filterPattern ?? ""
+                    )
                     LazyVStack(alignment: .leading, spacing: 12) {
-                        ForEach(vm.events) { event in LambdaLogEventView(event: event) }
+                        ForEach(vm.events) { event in
+                            LogEventCardView(
+                                timestamp: event.timestamp,
+                                streamName: event.streamName,
+                                ingestionTime: event.ingestionTime,
+                                message: event.message,
+                                autoFormatJSON: autoFormatJSON,
+                                highlightTerms: highlightTerms
+                            )
+                        }
                     }
                 }
                 pagination
@@ -39,8 +60,14 @@ struct LambdaLogsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .onAppear { configure() }
-        .onChange(of: scope) { _ in configure() }
-        .onChange(of: context) { _ in configure() }
+        .onChange(of: scope) { _ in
+            localHighlightQuery = ""
+            configure()
+        }
+        .onChange(of: context) { _ in
+            localHighlightQuery = ""
+            configure()
+        }
         .onDisappear { vm.reset() }
     }
 
@@ -146,41 +173,4 @@ struct LambdaLogsView: View {
     }
 
     private func configure() { vm.configure(scope: scope, context: context) }
-}
-
-private struct LambdaLogEventView: View {
-    @Environment(\.locale) private var locale
-    let event: LambdaLogEvent
-    @State private var showsFullMessage = false
-    private let previewLength = 2_000
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(MonitoringDisplay.dateTime(event.timestamp)).font(.caption.monospacedDigit())
-            Text(event.streamName).font(.caption.monospaced()).foregroundColor(.secondary).textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
-            if let ingestionTime = event.ingestionTime {
-                Text(L10n.format("Ingested %@", MonitoringDisplay.dateTime(ingestionTime), locale: locale)).font(.caption).foregroundColor(.secondary)
-            }
-            Divider()
-            Text(message).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if event.message.count > previewLength {
-                Button(showsFullMessage ? L10n.text("Show preview", locale: locale) : L10n.format("Show full message (%@ characters)", String(event.message.count), locale: locale)) {
-                    showsFullMessage.toggle()
-                }
-                .font(.caption)
-            }
-        }
-        .padding(12)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.07)))
-    }
-
-    private var message: String {
-        if event.message.isEmpty { return L10n.text("(empty message)", locale: locale) }
-        guard !showsFullMessage, event.message.count > previewLength else { return event.message }
-        return String(event.message.prefix(previewLength)) + "\n" + L10n.text("[Preview truncated. Expand to read the full message.]", locale: locale)
-    }
 }

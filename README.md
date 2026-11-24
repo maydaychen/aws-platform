@@ -39,6 +39,9 @@ Download **[v0.4.3 (28)](https://github.com/maydaychen/aws-platform/releases/tag
 - **Resource favorites** - Save EC2 instances, Auto Scaling groups, EBS volumes/snapshots, Lambda functions, S3 Buckets, CloudWatch Alarms, SNS Topics, CodeCommit repositories, RDS databases, Route 53 Hosted Zones, load balancers, Target Groups, and security groups locally; reopen them within the current Profile, restoring the saved Region for regional resources
 - **Recent resources** - Reopen recently viewed resources in the current Profile and account, with local history, search, and scoped deletion
 - **Interface language** - Follow the system language, or choose Simplified Chinese or English; switch instantly without reloading AWS data
+- **AWS Console deep links** - Open the selected resource (across all 15 supported services, S3 prefixes/objects, and CloudWatch Log Groups) directly in the AWS Console for the active partition (`aws`, `aws-cn`, `aws-us-gov`) without extra AWS API calls
+- **Quick Jump (`Cmd+K`)** - Search the current Profile's loaded resources, scoped Favorites and Recent history, services, and workspaces, or paste an AWS ID, IPv4 address, or ARN to jump to a service filter without background AWS queries
+- **Log readability & IAM diagnostics** - Pretty-print bounded JSON log payloads and highlight filter patterns or local keywords in CloudWatch Logs and Lambda Logs; error banners identifying `service:Action` permissions provide a minimal IAM policy snippet copy action
 - **Native desktop layout** - Grouped Session/Profile/Region controls fill the window, with verified identity shown beneath and Region moving to a second row when needed. EC2 uses direct state filters, a primary Connect action, and a two-column overview that becomes one column in narrow detail panes; the workspace/service sidebar and system light/dark appearance remain native
 
 The app does not create, modify, or delete resources, or invoke Lambda functions.
@@ -496,11 +499,11 @@ The following component preview simulates a successful login with no Profile sel
 ├── Assets/AppIcon/                # 1,024 × 1,024 master PNG and multi-size AppIcon.icns
 ├── Sources/AWSPlatform/
 │   ├── App.swift                  # App scene and window/Settings entry point
-│   ├── ContentView.swift          # Main split-view shell (+ ContentView+SavedResources.swift)
-│   ├── Models/                    # Profile, Session, Region, service, relationship, monitoring, favorites/recents & CLI update models
+│   ├── ContentView.swift          # Main split-view shell (+ SavedResources, ConsoleLinks, QuickJump & QuickJumpIndex extensions)
+│   ├── Models/                    # Profile, Session, Region, service, relationship, monitoring, quick-jump, favorites/recents & CLI update models
 │   ├── Resources/                 # en.lproj & zh-Hans.lproj Localizable.strings and MessageArguments.json
 │   ├── Services/                  # Soto AWS clients, CLI credential/SSO/update bridges, S3 transfers, EC2 SSM handoff & quit-wait controller
-│   ├── Utilities/                 # ConfigReader, Localization, Route53LoadBalancerMatcher, S3/SSM private leases, transfer file helpers
+│   ├── Utilities/                 # ConfigReader, Localization, AWSConsoleURLBuilder, LogMessageFormatting, PermissionDiagnostic, Route53LoadBalancerMatcher, S3/SSM private leases, transfer file helpers
 │   ├── ViewModels/                # Per-service, relationship, monitoring, favorites/recents, transfer & CLI update observable state
 │   └── Views/
 │       ├── AutoScaling/           # EC2 Auto Scaling groups, templates, and instance refreshes
@@ -511,7 +514,7 @@ The following component preview simulates a successful login with no Profile sel
 │       ├── ELB/                   # ALB/NLB/GWLB listeners, rules, and Target Groups
 │       ├── Health/                # Current-account and organizational AWS Health events
 │       ├── Lambda/                # Configuration, triggers, versions, and bounded ZIP source preview
-│       ├── Monitoring/            # Shared CloudWatch metrics charts and Lambda log search
+│       ├── Monitoring/            # Shared CloudWatch metrics charts, formatted/highlighted log cards, and Lambda log search
 │       ├── RDS/                   # DB instances/clusters, events, and owned snapshots
 │       ├── Relationships/         # Interactive multi-hop resource relationship sheet
 │       ├── Route53/               # Public/private Hosted Zones and DNS record sets
@@ -519,7 +522,7 @@ The following component preview simulates a successful login with no Profile sel
 │       ├── SNS/                   # Topics, policies, masked subscriptions, and relationship view
 │       ├── SecurityGroups/        # Security group inventory and consolidated rule tables
 │       ├── Shared/                # Reusable detail grids, banners, and toolbar controls
-│       └── *.swift                # ProfileBarView, ProfileIdentitySummary, ProfilePickerView, ServiceSidebarView, SettingsView, AWSCLISettingsSection, FavoritesListView, RecentResourcesListView, SharedViews, WorkspaceLayout
+│       └── *.swift                # ProfileBarView, ProfileIdentitySummary, ProfilePickerView, QuickJumpView, ServiceSidebarView, SettingsView, AWSCLISettingsSection, FavoritesListView, RecentResourcesListView, SharedViews, WorkspaceLayout
 ├── Tests/AWSPlatformTests/        # Offline XCTest suite (config parsing, ViewModels, leases, localization)
 ├── scripts/                       # Universal & anonymous release builders, license collector, privacy scan, Harness gates
 └── docs/                          # Query cost boundaries, localization, release privacy, UI previews, implementation records

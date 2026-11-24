@@ -24,13 +24,15 @@ struct EC2DetailView: View {
     let canToggleFavorite: Bool
     let onToggleFavorite: (() -> Void)?
     let onShowRelationships: (() -> Void)?
+    let onOpenConsole: (() -> Void)?
     @State private var selectedTab: Tab = .overview
 
     init(instance: EC2InstanceModel, vm: EC2ViewModel, tab: Tab = .overview,
          monitoringScope: MonitoringScope? = nil, metricsVM: ResourceMetricsViewModel? = nil,
          membershipsVM: EC2TargetGroupsViewModel? = nil, onOpenELB: @escaping (ELBResourceReference) -> Void = { _ in },
          isFavorite: Bool = false, canToggleFavorite: Bool = true,
-         onToggleFavorite: (() -> Void)? = nil, onShowRelationships: (() -> Void)? = nil) {
+         onToggleFavorite: (() -> Void)? = nil, onShowRelationships: (() -> Void)? = nil,
+         onOpenConsole: (() -> Void)? = nil) {
         self.instance = instance
         self.vm = vm
         self.monitoringScope = monitoringScope
@@ -41,6 +43,7 @@ struct EC2DetailView: View {
         self.canToggleFavorite = canToggleFavorite
         self.onToggleFavorite = onToggleFavorite
         self.onShowRelationships = onShowRelationships
+        self.onOpenConsole = onOpenConsole
         _selectedTab = State(initialValue: tab)
     }
 
@@ -96,7 +99,8 @@ struct EC2DetailView: View {
             EC2DetailHeaderView(instance: instance, scope: monitoringScope,
                                 isCurrentSelection: vm.scope == monitoringScope && vm.selectedInstance == instance,
                                 isFavorite: isFavorite, canToggleFavorite: canToggleFavorite,
-                                onToggleFavorite: onToggleFavorite, onShowRelationships: onShowRelationships)
+                                onToggleFavorite: onToggleFavorite, onShowRelationships: onShowRelationships,
+                                onOpenConsole: onOpenConsole)
 
             if let detailError = vm.detailError {
                 HStack {

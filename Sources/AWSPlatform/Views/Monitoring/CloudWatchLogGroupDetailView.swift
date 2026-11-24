@@ -3,6 +3,8 @@ import SwiftUI
 struct CloudWatchLogGroupDetailView: View {
     @Environment(\.locale) private var locale
     @ObservedObject var vm: CloudWatchLogsBrowserViewModel
+    @State private var localHighlightQuery = ""
+    @State private var autoFormatJSON = true
 
     var body: some View {
         if let group = vm.selectedGroup, vm.groups.contains(group), vm.scope?.isValid == true {
@@ -22,7 +24,11 @@ struct CloudWatchLogGroupDetailView: View {
                     if let error = vm.eventError { NoticeBanner(message: error) }
                     eventResults
                 }.padding(WorkspaceLayout.contextSpacing).frame(maxWidth: .infinity, alignment: .leading)
-            }.id(group.id)
+            }
+            .id(group.id)
+            .onChange(of: group.id) { _ in
+                localHighlightQuery = ""
+            }
         } else {
             EmptyStateView(text: "Select a log group to browse streams and events.", icon: "doc.text.magnifyingglass")
         }
@@ -91,18 +97,28 @@ struct CloudWatchLogGroupDetailView: View {
             Text(L10n.format("%@ loaded events · Newest among loaded events shown first", String(vm.events.count), locale: locale))
                 .font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
         }
+        if !vm.events.isEmpty {
+            HStack(spacing: 10) {
+                TextField(L10n.text("Highlight in loaded events (local)", locale: locale), text: $localHighlightQuery)
+                    .textFieldStyle(.roundedBorder)
+                Toggle(L10n.text("Format JSON", locale: locale), isOn: $autoFormatJSON)
+                    .toggleStyle(.checkbox)
+            }
+        }
+        let highlightTerms = LogMessageFormatting.highlightTerms(
+            localQuery: localHighlightQuery,
+            filterPattern: vm.query?.filterPattern ?? ""
+        )
         LazyVStack(alignment: .leading, spacing: WorkspaceLayout.controlSpacing) {
             ForEach(vm.events) { event in
-                VStack(alignment: .leading, spacing: WorkspaceLayout.controlSpacing) {
-                    Text(MonitoringDisplay.dateTime(event.timestamp)).font(.caption.monospacedDigit())
-                    Text(event.streamName).font(.caption).foregroundColor(.secondary)
-                    Text(event.message.isEmpty ? L10n.text("(empty message)", locale: locale) : String(event.message.prefix(2_000)))
-                        .font(.caption.monospaced()).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-                    if event.message.count > 2_000 {
-                        Text(L10n.text("Message preview limited to 2,000 characters.", locale: locale)).font(.caption).foregroundColor(.secondary)
-                    }
-                    Divider()
-                }
+                LogEventCardView(
+                    timestamp: event.timestamp,
+                    streamName: event.streamName,
+                    ingestionTime: event.ingestionTime,
+                    message: event.message,
+                    autoFormatJSON: autoFormatJSON,
+                    highlightTerms: highlightTerms
+                )
             }
         }
         if vm.events.isEmpty, !vm.isEventsLoading {

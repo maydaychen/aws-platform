@@ -1950,3 +1950,28 @@
 "AWS configuration files are stored in the cloud. Download them in Finder, then reload profiles." = "AWS 配置文件尚未下载到本机。请先在 Finder 中下载，再重新加载 Profile。";
 "AWS configuration paths must point to regular files. Check both paths, then reload profiles." = "AWS 配置路径必须指向普通文件。请检查配置和凭据路径，再重新加载 Profile。";
 "AWS configuration could not be loaded. Check the local configuration files, then reload profiles." = "无法加载 AWS 配置。请检查本机配置文件，再重新加载 Profile。";
+
+/* Console deep links, Quick Jump, logs formatting and IAM diagnostics */
+"AWS permission denied. Check %@ permission for this profile." = "AWS 权限被拒绝。请检查当前 Profile 的 %1$@ 权限。";
+"Copy IAM policy" = "复制 IAM 策略";
+"Copy log message" = "复制日志正文";
+"Favorite" = "收藏";
+"Favorites & Recent" = "收藏与最近访问";
+"Format JSON" = "格式化 JSON";
+"Highlight in loaded events (local)" = "在已加载日志中高亮关键词（本地）";
+"ID & ARN Lookup" = "ID 与 ARN 定位";
+"Jump to loaded resources, favorites, recent history, or services…" = "跳转到已加载资源、收藏、最近访问或服务…";
+"Loaded Resources" = "已加载资源";
+"No matching loaded resources, favorites, or services." = "没有匹配的已加载资源、收藏或服务。";
+"Open in AWS Console" = "在 AWS 控制台打开";
+"Open this service and filter by the entered ID, IP, or ARN." = "切换到该服务并按输入的 ID、IP 或 ARN 筛选。";
+"Quick Jump" = "快速跳转";
+"Quick Jump (⌘K)" = "快速跳转（⌘K）";
+"Quick Jump…" = "快速跳转…";
+"Raw" = "原文";
+"Searches loaded data and local history only without extra AWS queries." = "仅检索已加载数据与本地历史，不会发起额外的 AWS 请求。";
+"Select a profile first to search resources and paste AWS IDs." = "请先选择并连接 Profile，再检索资源或粘贴 AWS ID。";
+"Select and verify a profile to include loaded resources and ID lookup." = "选择并验证 Profile 后可搜索已加载资源与 ID 反查。";
+"Services & Workspace" = "服务与工作区";
+"Switch to %@ and search %@" = "切换到 %1$@ 并筛选 %2$@";
+"Workspace" = "工作区";

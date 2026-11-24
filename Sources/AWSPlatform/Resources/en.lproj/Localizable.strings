@@ -1950,3 +1950,28 @@
 "AWS configuration files are stored in the cloud. Download them in Finder, then reload profiles." = "AWS configuration files are stored in the cloud. Download them in Finder, then reload profiles.";
 "AWS configuration paths must point to regular files. Check both paths, then reload profiles." = "AWS configuration paths must point to regular files. Check both paths, then reload profiles.";
 "AWS configuration could not be loaded. Check the local configuration files, then reload profiles." = "AWS configuration could not be loaded. Check the local configuration files, then reload profiles.";
+
+/* Console deep links, Quick Jump, logs formatting and IAM diagnostics */
+"AWS permission denied. Check %@ permission for this profile." = "AWS permission denied. Check %@ permission for this profile.";
+"Copy IAM policy" = "Copy IAM policy";
+"Copy log message" = "Copy log message";
+"Favorite" = "Favorite";
+"Favorites & Recent" = "Favorites & Recent";
+"Format JSON" = "Format JSON";
+"Highlight in loaded events (local)" = "Highlight in loaded events (local)";
+"ID & ARN Lookup" = "ID & ARN Lookup";
+"Jump to loaded resources, favorites, recent history, or services…" = "Jump to loaded resources, favorites, recent history, or services…";
+"Loaded Resources" = "Loaded Resources";
+"No matching loaded resources, favorites, or services." = "No matching loaded resources, favorites, or services.";
+"Open in AWS Console" = "Open in AWS Console";
+"Open this service and filter by the entered ID, IP, or ARN." = "Open this service and filter by the entered ID, IP, or ARN.";
+"Quick Jump" = "Quick Jump";
+"Quick Jump (⌘K)" = "Quick Jump (⌘K)";
+"Quick Jump…" = "Quick Jump…";
+"Raw" = "Raw";
+"Searches loaded data and local history only without extra AWS queries." = "Searches loaded data and local history only without extra AWS queries.";
+"Select a profile first to search resources and paste AWS IDs." = "Select a profile first to search resources and paste AWS IDs.";
+"Select and verify a profile to include loaded resources and ID lookup." = "Select and verify a profile to include loaded resources and ID lookup.";
+"Services & Workspace" = "Services & Workspace";
+"Switch to %@ and search %@" = "Switch to %@ and search %@";
+"Workspace" = "Workspace";

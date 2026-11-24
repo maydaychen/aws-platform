@@ -5,12 +5,15 @@ struct ServiceSidebarView: View {
     @Environment(\.locale) private var locale
     @Binding var selectedService: AWSService
     @Binding var destination: WorkspaceDestination
+    let onOpenQuickJump: (() -> Void)?
     @AppStorage("sidebar.ec2Expanded") private var ec2Expanded = true
     @AppStorage("sidebar.cloudWatchExpanded") private var cloudWatchExpanded = true
 
-    init(selectedService: Binding<AWSService>, destination: Binding<WorkspaceDestination>, defaults: UserDefaults = .standard) {
+    init(selectedService: Binding<AWSService>, destination: Binding<WorkspaceDestination>,
+         defaults: UserDefaults = .standard, onOpenQuickJump: (() -> Void)? = nil) {
         _selectedService = selectedService
         _destination = destination
+        self.onOpenQuickJump = onOpenQuickJump
         _ec2Expanded = AppStorage(wrappedValue: true, "sidebar.ec2Expanded", store: defaults)
         _cloudWatchExpanded = AppStorage(wrappedValue: true, "sidebar.cloudWatchExpanded", store: defaults)
     }
@@ -19,6 +22,27 @@ struct ServiceSidebarView: View {
         VStack(alignment: .leading, spacing: 4) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 4) {
+                    if let onOpenQuickJump {
+                        Button(action: onOpenQuickJump) {
+                            HStack(spacing: WorkspaceLayout.controlSpacing) {
+                                Label(L10n.text("Quick Jump", locale: locale), systemImage: "magnifyingglass")
+                                    .lineLimit(1)
+                                Spacer(minLength: 0)
+                                Text("⌘K")
+                                    .font(.caption2.monospaced())
+                                    .foregroundColor(.secondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 8)
+                            .background(Color.primary.opacity(0.05),
+                                        in: RoundedRectangle(cornerRadius: WorkspaceLayout.selectionCornerRadius))
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("workspace.quickJump")
+                        .help(L10n.text("Quick Jump (⌘K)", locale: locale))
+                    }
                     Text(L10n.text("WORKSPACE", locale: locale))
                         .font(.caption2.weight(.semibold))
                         .foregroundColor(.secondary)

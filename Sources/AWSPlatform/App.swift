@@ -77,8 +77,20 @@ private struct MainWindowLifecycle: ViewModifier {
     }
 }
 
+private struct OpenQuickJumpKey: FocusedValueKey {
+    typealias Value = @MainActor () -> Void
+}
+
+extension FocusedValues {
+    var openQuickJump: (@MainActor () -> Void)? {
+        get { self[OpenQuickJumpKey.self] }
+        set { self[OpenQuickJumpKey.self] = newValue }
+    }
+}
+
 private struct MainWindowCommands: Commands {
     @Environment(\.openWindow) private var openWindow
+    @FocusedValue(\.openQuickJump) private var openQuickJump
     let locale: Locale
 
     var body: some Commands {
@@ -87,6 +99,13 @@ private struct MainWindowCommands: Commands {
                 openWindow(id: MainWindowLifecycle.sceneID)
             }
             .keyboardShortcut("n")
+        }
+        CommandGroup(after: .textEditing) {
+            Button(L10n.text("Quick Jump…", locale: locale)) {
+                openQuickJump?()
+            }
+            .keyboardShortcut("k", modifiers: .command)
+            .disabled(openQuickJump == nil)
         }
     }
 }

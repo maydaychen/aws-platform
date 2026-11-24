@@ -9,6 +9,7 @@ struct EC2DetailHeaderView: View {
     let canToggleFavorite: Bool
     let onToggleFavorite: (() -> Void)?
     let onShowRelationships: (() -> Void)?
+    let onOpenConsole: (() -> Void)?
     let copyFeedbackDurationNanoseconds: UInt64
     let copyAction: ((String) -> Bool)?
     @StateObject private var copyFeedback = CopyFeedbackState()
@@ -22,7 +23,8 @@ struct EC2DetailHeaderView: View {
         onToggleFavorite: (() -> Void)?,
         onShowRelationships: (() -> Void)?,
         copyFeedbackDurationNanoseconds: UInt64 = CopyFeedbackState.defaultDurationNanoseconds,
-        copyAction: ((String) -> Bool)? = nil
+        copyAction: ((String) -> Bool)? = nil,
+        onOpenConsole: (() -> Void)? = nil
     ) {
         self.instance = instance
         self.scope = scope
@@ -33,6 +35,7 @@ struct EC2DetailHeaderView: View {
         self.onShowRelationships = onShowRelationships
         self.copyFeedbackDurationNanoseconds = copyFeedbackDurationNanoseconds
         self.copyAction = copyAction
+        self.onOpenConsole = onOpenConsole
     }
 
     var body: some View {
@@ -89,6 +92,13 @@ struct EC2DetailHeaderView: View {
                         .help(L10n.text("View relationships", locale: locale))
                         .accessibilityLabel(L10n.text("View relationships", locale: locale))
                         .accessibilityIdentifier("ec2.relationships")
+                }
+                if let onOpenConsole {
+                    Button(action: onOpenConsole) { Image(systemName: "arrow.up.right.square") }
+                        .disabled(!isCurrentSelection)
+                        .help(L10n.text("Open in AWS Console", locale: locale))
+                        .accessibilityLabel(L10n.text("Open in AWS Console", locale: locale))
+                        .accessibilityIdentifier("ec2.openConsole")
                 }
             }
         }

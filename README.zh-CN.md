@@ -39,6 +39,9 @@ macOS 原生 AWS 资源与费用浏览工具，支持用户主动发起 S3 文�
 - **资源收藏** - 本地保存 EC2 实例、Auto Scaling 组、EBS 卷／快照、Lambda 函数、S3 Bucket、CloudWatch Alarm、SNS Topic、CodeCommit 仓库、RDS 数据库、Route 53 Hosted Zone、负载均衡器、Target Group 和安全组，在当前 Profile 内重新打开，区域型资源恢复保存的 Region
 - **最近访问** - 查看并重新打开当前 Profile／账号最近浏览的资源，支持本地历史、搜索和按范围删除
 - **界面语言**：跟随系统，或选择简体中文／English；即时切换，不重新加载 AWS 数据
+- **AWS 控制台深链跳转** - 在详情页直接打开当前已验证分区（`aws`、`aws-cn`、`aws-us-gov`）对应的 AWS 控制台资源页，覆盖全部 15 个服务及 S3 前缀／对象、CloudWatch 日志组，不触发额外 AWS API 查询
+- **快速跳转（`Cmd+K`）** - 搜索当前 Profile 已加载资源、同作用域收藏与最近访问、服务及工作区，或粘贴 AWS 资源 ID、IPv4 地址或 ARN 直接切换服务并过滤，不触发后台隐式查询
+- **日志可读性与权限诊断** - 在 CloudWatch 日志与 Lambda 日志中提供有界 JSON 格式化切换与过滤关键词高亮；当错误提示包含明确的 `service:Action` 权限动作时，在提示条提供最小 IAM Policy JSON 片段复制按钮
 - **原生桌面布局** - 顶部 Session／Profile／区域分组填满窗口宽度，次行显示已验证身份，空间不足时区域组换行；EC2 使用直接状态筛选、Connect 主操作及宽屏两列／窄屏单列摘要，保留原生工作区／服务侧栏与系统深浅色
 
 应用不提供资源创建、修改、删除或 Lambda 调用能力。
@@ -496,11 +499,11 @@ CLI 必须位于 `/opt/homebrew/bin/aws`、`/usr/local/bin/aws` 或 `/usr/bin/aw
 ├── Assets/AppIcon/                # 1,024 × 1,024 图标主图与多尺寸 AppIcon.icns
 ├── Sources/AWSPlatform/
 │   ├── App.swift                  # 应用入口与窗口／设置场景
-│   ├── ContentView.swift          # 主分栏框架（及 ContentView+SavedResources.swift）
-│   ├── Models/                    # Profile、Session、区域、各服务、关联、监控、收藏／最近访问与 CLI 更新模型
+│   ├── ContentView.swift          # 主分栏框架（及 SavedResources、ConsoleLinks、QuickJump、QuickJumpIndex 扩展）
+│   ├── Models/                    # Profile、Session、区域、各服务、关联、监控、快速跳转、收藏／最近访问与 CLI 更新模型
 │   ├── Resources/                 # en.lproj／zh-Hans.lproj Localizable.strings 与 MessageArguments.json
 │   ├── Services/                  # Soto AWS 客户端、CLI 凭据／SSO／更新桥接、S3 传输、EC2 SSM 移交与退出等待控制
-│   ├── Utilities/                 # ConfigReader、本地化、Route 53 匹配、S3／SSM 私有租约及传输文件辅助
+│   ├── Utilities/                 # ConfigReader、本地化、AWSConsoleURLBuilder、LogMessageFormatting、PermissionDiagnostic、Route 53 匹配、S3／SSM 私有租约及传输文件辅助
 │   ├── ViewModels/                # 各服务、关联关系、监控、收藏／最近访问、传输与 CLI 更新视图模型
 │   └── Views/
 │       ├── AutoScaling/           # EC2 Auto Scaling 组、启动模板与实例刷新记录
@@ -511,7 +514,7 @@ CLI 必须位于 `/opt/homebrew/bin/aws`、`/usr/local/bin/aws` 或 `/usr/bin/aw
 │       ├── ELB/                   # ALB／NLB／GWLB 监听器、规则与 Target Groups
 │       ├── Health/                # 当前账号与组织 AWS Health 事件
 │       ├── Lambda/                # 配置、触发器、版本与有界 ZIP 源码预览
-│       ├── Monitoring/            # 通用 CloudWatch 指标图表与 Lambda 日志搜索
+│       ├── Monitoring/            # 通用 CloudWatch 指标图表、JSON 格式化／高亮日志卡片与 Lambda 日志搜索
 │       ├── RDS/                   # 数据库实例／集群、事件与自有快照
 │       ├── Relationships/         # 交互式多层资源关联弹窗
 │       ├── Route53/               # 公有／私有 Hosted Zones 与 DNS 记录
@@ -519,7 +522,7 @@ CLI 必须位于 `/opt/homebrew/bin/aws`、`/usr/local/bin/aws` 或 `/usr/bin/aw
 │       ├── SNS/                   # Topic、策略、遮罩订阅与关联查看弹窗
 │       ├── SecurityGroups/        # 安全组列表与汇总规则表
 │       ├── Shared/                # 可复用详情网格、提示条与工具栏控件
-│       └── *.swift                # ProfileBarView、ProfileIdentitySummary、ProfilePickerView、ServiceSidebarView、SettingsView、AWSCLISettingsSection、FavoritesListView、RecentResourcesListView、SharedViews、WorkspaceLayout
+│       └── *.swift                # ProfileBarView、ProfileIdentitySummary、ProfilePickerView、QuickJumpView、ServiceSidebarView、SettingsView、AWSCLISettingsSection、FavoritesListView、RecentResourcesListView、SharedViews、WorkspaceLayout
 ├── Tests/AWSPlatformTests/        # 离线 XCTest 测试套件（配置解析、视图模型、租约、本地化等）
 ├── scripts/                       # 通用／匿名构建打包、依赖许可收集、隐私扫描与 Harness 门禁脚本
 └── docs/                          # 查询费用边界、本地化、发布隐私、UI 示例与实施记录

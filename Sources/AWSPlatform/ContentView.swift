@@ -2,10 +2,10 @@ import SwiftUI
 
 @MainActor
 struct ContentView: View {
-    @Environment(\.locale) private var locale
+    @Environment(\.locale) var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @EnvironmentObject private var favoritesVM: FavoritesViewModel
-    @EnvironmentObject private var recentsVM: RecentResourcesViewModel
+    @EnvironmentObject var favoritesVM: FavoritesViewModel
+    @EnvironmentObject var recentsVM: RecentResourcesViewModel
     @StateObject var favoriteNavigation = FavoriteNavigation()
     @StateObject var relatedNavigation = SNSRelatedResourceNavigation()
     @StateObject var elbNavigation = ELBResourceNavigation()
@@ -19,7 +19,7 @@ struct ContentView: View {
     @StateObject var autoScalingVM: AutoScalingViewModel
     @StateObject private var rdsInsightsVM: RDSInsightsViewModel
     @StateObject private var rdsMetricsVM: ResourceMetricsViewModel
-    @StateObject private var cloudWatchLogsBrowserVM: CloudWatchLogsBrowserViewModel
+    @StateObject var cloudWatchLogsBrowserVM: CloudWatchLogsBrowserViewModel
     @StateObject private var s3VersionsVM: S3VersionsViewModel
     @StateObject private var codeCommitBrowserVM: CodeCommitBrowserViewModel
     @StateObject private var autoScalingInsightsVM: AutoScalingInsightsViewModel
@@ -36,7 +36,7 @@ struct ContentView: View {
     @StateObject var ec2VM = EC2ViewModel()
     @StateObject var lambdaVM = LambdaViewModel()
     @StateObject var s3VM = S3ViewModel()
-    @StateObject private var s3TransferVM: S3TransferViewModel
+    @StateObject var s3TransferVM: S3TransferViewModel
 
     @AppStorage("selectedService") private var selectedServiceID = AWSService.ec2.rawValue
     @State var selectedService: AWSService = .ec2
@@ -47,6 +47,7 @@ struct ContentView: View {
     @State var destination: WorkspaceDestination = .resources
     @State private var relationshipTopic: SNSTopic?
     @State private var showsResourceRelationships = false
+    @State var showsQuickJump = false
 
     init() {
         _selectedService = State(initialValue: AWSService(rawValue: UserDefaults.standard.string(forKey: "selectedService") ?? "") ?? .ec2)
@@ -180,7 +181,9 @@ struct ContentView: View {
             }
             Divider()
             HSplitView {
-                ServiceSidebarView(selectedService: $selectedService, destination: $destination)
+                ServiceSidebarView(selectedService: $selectedService, destination: $destination) {
+                    showsQuickJump = true
+                }
                 if destination == .costs {
                     costPane
                         .frame(minWidth: 720, maxWidth: .infinity, maxHeight: .infinity)
@@ -209,6 +212,12 @@ struct ContentView: View {
         .sheet(item: $s3TransferVM.pendingUpload) { intent in
             S3UploadConfirmationView(intent: intent, onCancel: { s3TransferVM.dismissUpload() },
                                      onConfirm: { s3TransferVM.confirmUpload(intent) })
+        }
+        .sheet(isPresented: $showsQuickJump) {
+            quickJumpSheet
+        }
+        .focusedSceneValue(\.openQuickJump) {
+            showsQuickJump = true
         }
         .onChange(of: s3TransferVM.refreshID) { _ in
             guard let context = s3TransferVM.completedContext, let current = currentS3TransferContext,
@@ -562,22 +571,33 @@ struct ContentView: View {
             navigationProgressView(title: target.resourceID, subtitle: "\(target.scope.profile.name) · \(target.scope.region)")
         } else {
             VStack(spacing: 0) {
-                if selectedService != .ec2, let favorite = currentResource {
+                if selectedService != .ec2, (currentResource != nil || currentConsoleURL != nil) {
                     HStack {
                         Label(selectedService.displayTitle(locale: locale), systemImage: selectedService.icon)
                             .font(.caption).foregroundColor(.secondary)
                         Spacer()
+                        if let consoleURL = currentConsoleURL {
+                            Button {
+                                NSWorkspace.shared.open(consoleURL)
+                            } label: {
+                                Label(L10n.text("Open in AWS Console", locale: locale), systemImage: "arrow.up.right.square")
+                            }
+                            .help(L10n.text("Open in AWS Console", locale: locale))
+                            .accessibilityIdentifier("resource.openConsole")
+                        }
                         if let reference = currentRelationReference {
                             Button(L10n.text("View relationships", locale: locale)) { showResourceRelationships(reference) }
                         }
-                        Button {
-                            favoritesVM.toggle(favorite)
-                        } label: {
-                            Label(L10n.text(favoritesVM.contains(favorite) ? "Remove Favorite" : "Add Favorite", locale: locale),
-                                  systemImage: favoritesVM.contains(favorite) ? "star.fill" : "star")
+                        if let favorite = currentResource {
+                            Button {
+                                favoritesVM.toggle(favorite)
+                            } label: {
+                                Label(L10n.text(favoritesVM.contains(favorite) ? "Remove Favorite" : "Add Favorite", locale: locale),
+                                      systemImage: favoritesVM.contains(favorite) ? "star.fill" : "star")
+                            }
+                            .disabled(favoritesVM.storageError != nil)
+                            .help(L10n.text("Save this resource with its current account, profile, and region", locale: locale))
                         }
-                        .disabled(favoritesVM.storageError != nil)
-                        .help(L10n.text("Save this resource with its current account, profile, and region", locale: locale))
                     }
                     .padding(.horizontal)
                     .padding(.vertical, 8)
@@ -745,7 +765,8 @@ struct ContentView: View {
                               isFavorite: currentResource.map { favoritesVM.contains($0) } ?? false,
                               canToggleFavorite: favoritesVM.storageError == nil,
                               onToggleFavorite: ec2FavoriteAction,
-                              onShowRelationships: ec2RelationshipAction)
+                              onShowRelationships: ec2RelationshipAction,
+                              onOpenConsole: ec2ConsoleAction)
             } else {
                 EmptyStateView(text: "Select an EC2 instance", icon: "server.rack")
             }

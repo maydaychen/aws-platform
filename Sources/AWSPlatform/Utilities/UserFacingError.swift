@@ -94,6 +94,9 @@ enum UserFacingError {
         }
 
         if lowercased.contains("accessdenied") || lowercased.contains("unauthorized") || lowercased.contains("forbidden") {
+            if let action = PermissionDiagnostic.extractActionFromAWSError(description) {
+                return "AWS permission denied. Check \(action) permission for this profile."
+            }
             if lowercased.contains("getbucketlocation") || lowercased.contains("listbucket") || lowercased.contains("bucket") {
                 return "S3 permission denied. Check `s3:ListAllMyBuckets`, `s3:GetBucketLocation`, and `s3:ListBucket` for this profile."
             }
@@ -120,7 +123,10 @@ enum UserFacingError {
         let detail = error.message
 
         switch code {
-        case "AccessDenied":
+        case "AccessDenied", "AccessDeniedException", "UnauthorizedOperation", "Forbidden":
+            if let action = PermissionDiagnostic.extractActionFromAWSError(detail ?? error.description) {
+                return "AWS permission denied. Check \(action) permission for this profile."
+            }
             return "AWS permission denied. Check the selected profile and IAM permissions."
         case "InvalidClientTokenId", "UnrecognizedClient":
             return "AWS credentials are invalid. Run `aws sso login` for the selected profile, then retry."
@@ -146,7 +152,10 @@ enum UserFacingError {
 
     private static func awsResponseMessage(forCode code: String, detail: String?) -> String {
         let normalized = code.lowercased()
-        if normalized.contains("accessdenied") || normalized.contains("forbidden") {
+        if normalized.contains("accessdenied") || normalized.contains("forbidden") || normalized.contains("unauthorized") {
+            if let action = PermissionDiagnostic.extractActionFromAWSError(detail) {
+                return "AWS permission denied. Check \(action) permission for this profile."
+            }
             return "AWS permission denied. Check the selected profile and IAM permissions."
         }
         if normalized.contains("nosuchbucket") {

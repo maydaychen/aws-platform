@@ -49,18 +49,14 @@ struct AlarmDetailView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 10) {
-                Text(alarm.name).font(.title2.weight(.semibold)).lineLimit(3)
-                    .textSelection(.enabled).help(alarm.name)
-                Spacer(minLength: 0)
-                Button(action: vm.refreshDetails) {
-                    Image(systemName: "arrow.clockwise")
-                }
-                .disabled(!isCurrentSelection || vm.isTagsLoading || vm.isHistoryLoading)
-                .help(L10n.text("Refresh tags and the last 30 days of history", locale: locale))
-                .accessibilityLabel(L10n.text("Refresh alarm details", locale: locale))
+        ResourceDetailHeader(alarm.name, titleLineLimit: 3) {
+            Button(action: vm.refreshDetails) {
+                Image(systemName: "arrow.clockwise")
             }
+            .disabled(!isCurrentSelection || vm.isTagsLoading || vm.isHistoryLoading)
+            .help(L10n.text("Refresh tags and the last 30 days of history", locale: locale))
+            .accessibilityLabel(L10n.text("Refresh alarm details", locale: locale))
+        } details: {
             HStack(spacing: 10) {
                 AlarmStateLabel(state: alarm.state)
                 Text(L10n.text(alarm.kind.title, locale: locale)).foregroundColor(.secondary)
@@ -73,7 +69,6 @@ struct AlarmDetailView: View {
                 CopyButton(value: alarm.arn, label: "Copy alarm ARN")
             }
         }
-        .padding(16)
     }
 
     private var overview: some View {
@@ -196,7 +191,7 @@ struct AlarmDetailView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
-                .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+                .surfaceCard()
             }
         } else {
             Text(L10n.text("No history returned for the last 30 days.", locale: locale)).font(.callout).foregroundColor(.secondary)

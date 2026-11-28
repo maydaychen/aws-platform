@@ -37,7 +37,7 @@ struct SecurityGroupRuleRow: View {
             .padding(.vertical, 2)
         }
         .padding(12)
-        .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+        .surfaceCard()
     }
 }
 
@@ -60,7 +60,7 @@ struct SecurityGroupFieldRows: View {
             }
         }
         .padding(.horizontal, 12)
-        .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+        .surfaceCard()
     }
 
     private func displayedValue(_ field: ELBField) -> String {

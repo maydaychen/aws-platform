@@ -43,9 +43,7 @@ struct DetailGrid: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: 42, alignment: .topLeading)
                 .padding(12)
-                .background(Color(nsColor: .controlBackgroundColor))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.06)))
+                .surfaceCard(.control)
             }
         }
     }
@@ -75,8 +73,7 @@ struct DetailFieldRows: View {
             }
         }
         .padding(.horizontal, 12)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.06)))
+        .surfaceCard(.control)
     }
 }
 
@@ -208,7 +205,7 @@ struct DetailKeyValueRows: View {
             }
         }
         .padding(.horizontal, 12)
-        .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+        .surfaceCard()
     }
 }
 
@@ -240,11 +237,12 @@ struct NoticeBanner: View {
                             )
                         }
                     }
+                    .font(.caption)
                 }
             }
             Spacer(minLength: 0)
         }
-        .font(.caption)
+        .font(.callout)
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
@@ -410,7 +408,6 @@ struct EmptyDetailNote: View {
             .foregroundColor(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
-            .background(Color(nsColor: .controlBackgroundColor))
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .surfaceCard(.control)
     }
 }

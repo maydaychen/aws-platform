@@ -19,7 +19,7 @@ struct AlarmMetricView: View {
             }
         }
         .padding(12)
-        .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+        .surfaceCard()
     }
 
     private var properties: [(String, String)] {
@@ -46,6 +46,6 @@ struct AlarmTextBlock: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
-            .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+            .surfaceCard()
     }
 }

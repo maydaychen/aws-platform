@@ -28,7 +28,7 @@ struct RDSDatabaseListView: View {
                         Text(L10n.text(database.kind.singularTitle, locale: locale))
                             .font(.caption).foregroundColor(.secondary).lineLimit(1)
                     }
-                    Text(summary(database)).font(.caption).foregroundColor(.secondary).lineLimit(2)
+                    Text(summary(database)).font(.subheadline).foregroundColor(.secondary).lineLimit(2)
                 }
                 .padding(.vertical, 4).tag(database).help(database.arn)
             }

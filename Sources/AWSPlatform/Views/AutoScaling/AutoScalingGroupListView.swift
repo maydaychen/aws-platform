@@ -15,7 +15,7 @@ struct AutoScalingGroupListView: View {
                     Text(group.name).fontWeight(.medium).lineLimit(1).help(group.name)
                     Text(L10n.format("Desired %@ · Min %@ · Max %@", number(group.desiredCapacity),
                                      number(group.minSize), number(group.maxSize), locale: locale))
-                        .font(.caption).foregroundColor(.secondary).lineLimit(2)
+                        .font(.subheadline).foregroundColor(.secondary).lineLimit(2)
                 }
                 .padding(.vertical, 4).tag(group).help(group.arn)
             }

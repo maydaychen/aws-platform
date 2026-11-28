@@ -117,13 +117,13 @@ struct RecentResourcesListView: View {
                             Spacer(minLength: 0)
                             Text(verbatim: entry.lastVisitedAt.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated)
                                 .locale(locale)))
-                                .font(.caption)
+                                .font(.subheadline.monospacedDigit())
                                 .foregroundColor(.secondary)
                                 .fixedSize(horizontal: true, vertical: false)
                                 .help(L10n.format("Last visited %@", entry.lastVisitedAt.ISO8601Format(), locale: locale))
                         }
                         Text("\(resource.service.rawValue) · \(resource.region)")
-                            .font(.caption)
+                            .font(.subheadline)
                             .foregroundColor(.secondary)
                             .lineLimit(1)
                     }

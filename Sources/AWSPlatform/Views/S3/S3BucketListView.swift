@@ -27,7 +27,7 @@ struct S3BucketListView: View {
                             Text(creationDate.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale)))
                         }
                     }
-                    .font(.caption)
+                    .font(.subheadline)
                     .foregroundColor(.secondary)
                     .lineLimit(1)
                 }

@@ -128,7 +128,7 @@ struct S3ObjectListView: View {
             Spacer()
             if let size = object.size {
                 Text(size.formatted(.byteCount(style: .file).locale(locale)))
-                    .font(.caption)
+                    .font(.subheadline.monospacedDigit())
                     .foregroundColor(.secondary)
                     .fixedSize()
             }

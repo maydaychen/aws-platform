@@ -46,18 +46,14 @@ struct SNSTopicDetailView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 10) {
-                Text(topic.name).font(.title2.weight(.semibold)).lineLimit(3)
-                    .textSelection(.enabled).help(topic.name)
-                Spacer(minLength: 0)
-                Button(action: vm.refreshDetails) {
-                    Image(systemName: "arrow.clockwise")
-                }
-                .disabled(!isCurrentSelection || vm.isAttributesLoading || vm.isTagsLoading || vm.isSubscriptionsLoading)
-                .help(L10n.text("Refresh topic attributes, tags and subscriptions", locale: locale))
-                .accessibilityLabel(L10n.text("Refresh topic details", locale: locale))
+        ResourceDetailHeader(topic.name, titleLineLimit: 3) {
+            Button(action: vm.refreshDetails) {
+                Image(systemName: "arrow.clockwise")
             }
+            .disabled(!isCurrentSelection || vm.isAttributesLoading || vm.isTagsLoading || vm.isSubscriptionsLoading)
+            .help(L10n.text("Refresh topic attributes, tags and subscriptions", locale: locale))
+            .accessibilityLabel(L10n.text("Refresh topic details", locale: locale))
+        } details: {
             HStack(spacing: 8) {
                 Text(L10n.format("%@ topic · Read only", L10n.text(topic.kind.title, locale: locale), locale: locale)).font(.caption).foregroundColor(.secondary)
                 Spacer(minLength: 0)
@@ -75,7 +71,6 @@ struct SNSTopicDetailView: View {
                 CopyButton(value: topic.arn, label: "Copy topic ARN")
             }
         }
-        .padding(16)
     }
 
     private var overview: some View {
@@ -169,6 +164,6 @@ struct SNSTextBlock: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
-            .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+            .surfaceCard()
     }
 }

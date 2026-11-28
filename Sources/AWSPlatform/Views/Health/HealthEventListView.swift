@@ -63,13 +63,14 @@ struct HealthEventListView: View {
                 .lineLimit(2).help(event.typeCode)
             HStack(spacing: 8) {
                 Text("\(HealthDisplay.returned(event.service, locale: locale)) · \(HealthDisplay.returned(event.region, locale: locale))")
+                    .font(.subheadline)
                     .foregroundColor(.secondary).lineLimit(1)
                 Spacer(minLength: 0)
                 HealthStatusLabel(status: event.status)
             }
             .font(.caption)
             Text(L10n.format("Updated %@", HealthDisplay.date(event.lastUpdatedTime, locale: locale), locale: locale))
-                .font(.caption2.monospacedDigit()).foregroundColor(.secondary)
+                .font(.subheadline.monospacedDigit()).foregroundColor(.secondary)
                 .lineLimit(1)
                 .help(HealthDisplay.date(event.lastUpdatedTime, locale: locale))
         }

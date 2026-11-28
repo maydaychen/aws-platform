@@ -12,8 +12,7 @@ struct ResourceRelationNodeCard: View {
             Text(node.name).font(.callout.weight(.medium)).lineLimit(2).help(node.name)
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-        .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.06)))
+        .surfaceCard()
     }
 }
 

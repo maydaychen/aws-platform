@@ -13,7 +13,7 @@ struct CloudWatchLogGroupListView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(group.name).fontWeight(.medium).lineLimit(2).help(group.name)
                     if let logClass = group.logClass {
-                        Text(logClass).font(.caption).foregroundColor(.secondary)
+                        Text(logClass).font(.subheadline).foregroundColor(.secondary)
                     }
                 }.padding(.vertical, 4).tag(group)
             }

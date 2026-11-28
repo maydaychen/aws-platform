@@ -176,7 +176,6 @@ enum CostDisplay {
 private extension View {
     func costPanel() -> some View {
         padding(12)
-            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.06)))
+            .surfaceCard(.control)
     }
 }

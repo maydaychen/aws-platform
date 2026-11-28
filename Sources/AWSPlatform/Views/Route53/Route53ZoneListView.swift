@@ -38,7 +38,7 @@ struct Route53ZoneListView: View {
                              ?? L10n.text("Count not returned", locale: locale))
                             .lineLimit(1)
                     }
-                    .font(.caption).foregroundColor(.secondary)
+                    .font(.subheadline).foregroundColor(.secondary)
                 }
                 .padding(.vertical, 5)
                 .tag(zone).help(zone.id)

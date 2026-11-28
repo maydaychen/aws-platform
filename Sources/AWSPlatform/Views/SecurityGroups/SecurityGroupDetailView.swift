@@ -62,19 +62,15 @@ struct SecurityGroupDetailView: View {
     }
 
     private func header(_ group: SecurityGroupModel) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 10) {
-                Text(group.name).font(.title2.weight(.semibold)).textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                if vm.isLoading {
-                    Button(action: vm.cancel) { Image(systemName: "xmark.circle") }
-                        .help(L10n.text("Cancel security group refresh", locale: locale)).accessibilityLabel(L10n.text("Cancel security group refresh", locale: locale))
-                }
-                Button(action: vm.refresh) { Image(systemName: "arrow.clockwise") }
-                    .disabled(vm.isLoading)
-                    .help(L10n.text("Refresh security groups and rules", locale: locale)).accessibilityLabel(L10n.text("Refresh security groups and rules", locale: locale))
+        ResourceDetailHeader(group.name) {
+            if vm.isLoading {
+                Button(action: vm.cancel) { Image(systemName: "xmark.circle") }
+                    .help(L10n.text("Cancel security group refresh", locale: locale)).accessibilityLabel(L10n.text("Cancel security group refresh", locale: locale))
             }
+            Button(action: vm.refresh) { Image(systemName: "arrow.clockwise") }
+                .disabled(vm.isLoading)
+                .help(L10n.text("Refresh security groups and rules", locale: locale)).accessibilityLabel(L10n.text("Refresh security groups and rules", locale: locale))
+        } details: {
             HStack(spacing: 6) {
                 Text(group.id).font(.caption.monospaced()).foregroundColor(.secondary).textSelection(.enabled)
                 CopyButton(value: group.id, label: "Copy security group ID")
@@ -84,7 +80,6 @@ struct SecurityGroupDetailView: View {
                     .font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(16)
     }
 
     @ViewBuilder

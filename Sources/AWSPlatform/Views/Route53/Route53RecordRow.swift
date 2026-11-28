@@ -35,7 +35,7 @@ struct Route53RecordRow: View {
             }
         }
         .padding(12)
-        .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+        .surfaceCard()
     }
 
     private var summary: String {
@@ -104,7 +104,7 @@ struct Route53FieldRows: View {
             }
         }
         .padding(.horizontal, 12)
-        .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+        .surfaceCard()
     }
 
     private func displayedValue(_ field: Route53Field) -> String {
@@ -129,6 +129,6 @@ struct Route53ValueBlock: View {
             }
         }
         .padding(12)
-        .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+        .surfaceCard()
     }
 }

@@ -63,7 +63,7 @@ struct ELBTargetGroupDetailView: View {
                 ForEach(group.loadBalancerARNs, id: \.self) { arn in
                     ELBLinkedResourceRow(arn: arn, name: ELBDisplay.resourceName(arn), service: .loadBalancers,
                                          scope: isCurrentSelection ? vm.scope : nil, onOpen: onOpen)
-                        .padding(12).background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+                        .padding(12).surfaceCard()
                 }
             }
         }
@@ -122,7 +122,7 @@ struct ELBTargetHealthRow: View {
                 }
             }
         }
-        .padding(12).background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+        .padding(12).surfaceCard()
     }
 }
 

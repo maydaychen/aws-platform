@@ -257,7 +257,7 @@ extension LambdaDetailView {
                     .font(.caption)
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+                    .surfaceCard()
                 }
             }
         } else {

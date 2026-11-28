@@ -52,7 +52,7 @@ struct ELBFieldRows: View {
             }
         }
         .padding(.horizontal, 12)
-        .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+        .surfaceCard()
     }
 
     private func displayedValue(_ field: ELBField) -> String {
@@ -88,19 +88,15 @@ struct ELBDetailHeader: View {
     let onCancel: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 10) {
-                Text(name).font(.title2.weight(.semibold)).textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                if isLoading {
-                    Button(action: onCancel) { Image(systemName: "xmark.circle") }
-                        .help(L10n.text("Cancel detail requests", locale: locale)).accessibilityLabel(L10n.text("Cancel detail requests", locale: locale))
-                }
-                Button(action: onRefresh) { Image(systemName: "arrow.clockwise") }
-                    .disabled(!isEnabled || isLoading)
-                    .help(L10n.text("Refresh details", locale: locale)).accessibilityLabel(L10n.text("Refresh details", locale: locale))
+        ResourceDetailHeader(name) {
+            if isLoading {
+                Button(action: onCancel) { Image(systemName: "xmark.circle") }
+                    .help(L10n.text("Cancel detail requests", locale: locale)).accessibilityLabel(L10n.text("Cancel detail requests", locale: locale))
             }
+            Button(action: onRefresh) { Image(systemName: "arrow.clockwise") }
+                .disabled(!isEnabled || isLoading)
+                .help(L10n.text("Refresh details", locale: locale)).accessibilityLabel(L10n.text("Refresh details", locale: locale))
+        } details: {
             Text(subtitle).font(.caption).foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(alignment: .top, spacing: 6) {
@@ -109,7 +105,6 @@ struct ELBDetailHeader: View {
                 CopyButton(value: arn, label: "Copy ARN")
             }
         }
-        .padding(16)
     }
 }
 
@@ -182,7 +177,7 @@ struct ELBActionView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(12)
-        .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+        .surfaceCard()
     }
 }
 

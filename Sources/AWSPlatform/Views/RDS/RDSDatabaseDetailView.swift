@@ -18,23 +18,18 @@ struct RDSDatabaseDetailView: View {
     var body: some View {
         if let database = vm.selectedDatabase, vm.scope?.isValid == true, vm.databases.contains(database) {
             VStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(alignment: .top) {
-                        Text(database.identifier).font(.title2.weight(.semibold))
-                            .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 0)
-                        Button(action: vm.refresh) { Image(systemName: "arrow.clockwise") }
-                            .disabled(vm.isLoading)
-                            .help(L10n.text("Refresh RDS databases", locale: locale))
-                            .accessibilityLabel(L10n.text("Refresh RDS databases", locale: locale))
-                        if vm.isLoading { Button(L10n.text("Cancel", locale: locale), action: vm.cancelLoading) }
-                    }
+                ResourceDetailHeader(database.identifier) {
+                    Button(action: vm.refresh) { Image(systemName: "arrow.clockwise") }
+                        .disabled(vm.isLoading)
+                        .help(L10n.text("Refresh RDS databases", locale: locale))
+                        .accessibilityLabel(L10n.text("Refresh RDS databases", locale: locale))
+                    if vm.isLoading { Button(L10n.text("Cancel", locale: locale), action: vm.cancelLoading) }
+                } details: {
                     Text(L10n.text(database.kind.singularTitle, locale: locale))
                         .font(.caption).foregroundColor(.secondary)
                     Text(L10n.text("Database metadata · Read only", locale: locale))
                         .font(.caption).foregroundColor(.secondary)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading).padding(16)
                 Divider()
                 if insightsVM != nil || metricsVM != nil {
                     TabView(selection: $selectedTab) {

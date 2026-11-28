@@ -54,7 +54,7 @@ struct SNSSubscriptionsView: View {
             endpoint(subscription)
         }
         .padding(12)
-        .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+        .surfaceCard()
     }
 
     @ViewBuilder

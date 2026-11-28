@@ -118,7 +118,7 @@ struct CostView: View {
                 .font(.caption).foregroundColor(.secondary)
         }
         .padding(10)
-        .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+        .surfaceCard()
     }
 
     private var periodPicker: some View {

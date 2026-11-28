@@ -27,7 +27,7 @@ struct ELBLoadBalancerListView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(lb.name).fontWeight(.medium).lineLimit(2).help(lb.name)
                     Text("\(L10n.text(ELBDisplay.kind(lb.kind), locale: locale)) · \(ELBDisplay.returned(lb.scheme, locale: locale))")
-                        .font(.caption).foregroundColor(.secondary).lineLimit(2)
+                        .font(.subheadline).foregroundColor(.secondary).lineLimit(2)
                 }
                 .padding(.vertical, 5).tag(lb).help(lb.arn)
             }

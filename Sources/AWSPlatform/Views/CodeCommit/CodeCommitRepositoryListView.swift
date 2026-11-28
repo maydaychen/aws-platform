@@ -11,7 +11,7 @@ struct CodeCommitRepositoryListView: View {
             List(vm.filteredRepositories, selection: $vm.selectedRepository) { repository in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(repository.name).fontWeight(.medium).lineLimit(1).help(repository.name)
-                    Text(repository.id).font(.caption).foregroundColor(.secondary)
+                    Text(repository.id).font(.subheadline).foregroundColor(.secondary)
                         .lineLimit(1).truncationMode(.middle)
                 }
                 .padding(.vertical, 4)

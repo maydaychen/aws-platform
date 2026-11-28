@@ -34,7 +34,7 @@ struct AlarmListView: View {
                         Spacer(minLength: 0)
                         Text(L10n.text(alarm.kind.title, locale: locale)).foregroundColor(.secondary)
                     }
-                    .font(.caption)
+                    .font(.subheadline)
                 }
                 .padding(.vertical, 5)
                 .tag(alarm)

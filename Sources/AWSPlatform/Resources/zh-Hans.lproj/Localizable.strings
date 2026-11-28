@@ -181,7 +181,6 @@
 "Available" = "可用";
 "Average duration" = "平均持续时间";
 "Back" = "返回";
-"Back restores a saved view. Use Refresh to request updated relationships." = "返回会恢复已保存的视图。点击刷新可查询最新关联关系。";
 "Back to Buckets" = "返回存储桶";
 "Batch Size" = "批次大小";
 "Batching Window" = "批处理窗口";

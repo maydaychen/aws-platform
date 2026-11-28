@@ -49,26 +49,20 @@ struct CodeCommitRepositoryDetailView: View {
     }
 
     private func header(_ repository: CodeCommitRepository) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top) {
-                Text(repository.name).font(.title2.weight(.semibold))
-                    .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                Button(action: vm.refreshRepository) { Image(systemName: "arrow.clockwise") }
-                    .disabled(vm.isLoading || vm.isRepositoryLoading || vm.isBranchesLoading)
-                    .help(L10n.text("Refresh repository details and branches", locale: locale))
-                    .accessibilityLabel(L10n.text("Refresh repository details and branches", locale: locale))
-                if vm.isRepositoryLoading || vm.isBranchesLoading || vm.isCommitLoading {
-                    Button(L10n.text("Cancel", locale: locale), action: vm.cancelLoading)
-                }
+        ResourceDetailHeader(repository.name) {
+            Button(action: vm.refreshRepository) { Image(systemName: "arrow.clockwise") }
+                .disabled(vm.isLoading || vm.isRepositoryLoading || vm.isBranchesLoading)
+                .help(L10n.text("Refresh repository details and branches", locale: locale))
+                .accessibilityLabel(L10n.text("Refresh repository details and branches", locale: locale))
+            if vm.isRepositoryLoading || vm.isBranchesLoading || vm.isCommitLoading {
+                Button(L10n.text("Cancel", locale: locale), action: vm.cancelLoading)
             }
+        } details: {
             Text(repository.id).font(.caption.monospaced()).foregroundColor(.secondary)
                 .textSelection(.enabled)
             Text(L10n.text("Repository metadata and branch heads · Read only", locale: locale))
                 .font(.caption).foregroundColor(.secondary)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
     }
 
     @ViewBuilder

@@ -79,7 +79,7 @@ struct ELBLoadBalancerDetailView: View {
             } else if !associatedGroups.isEmpty {
                 ForEach(associatedGroups) { group in
                     ELBLinkedResourceRow(arn: group.arn, name: group.name, service: .targetGroups, scope: vm.scope, onOpen: onOpen)
-                        .padding(12).background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+                        .padding(12).surfaceCard()
                 }
             } else if vm.targetGroupsError == nil && !vm.isTargetGroupsLoading {
                 Text(L10n.text("No associated target groups were returned.", locale: locale)).font(.callout).foregroundColor(.secondary)

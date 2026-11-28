@@ -73,12 +73,10 @@ struct ResourceRelationshipsView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text(L10n.text("Configured relationships only. No DNS resolution or traffic tracing.", locale: locale))
                 .font(.caption).foregroundColor(.secondary).multilineTextAlignment(.center)
-            Text(L10n.text("Back restores a saved view. Use Refresh to request updated relationships.", locale: locale))
-                .font(.caption).foregroundColor(.secondary).multilineTextAlignment(.center)
             Button(L10n.text("Open resource", locale: locale)) { onOpen(reference) }.disabled(vm.isLoading || !reference.isValid)
         }
         .frame(maxWidth: .infinity).padding(18)
-        .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 10))
+        .surfaceCard()
     }
 
     private func regionControls(_ reference: ResourceRelationReference) -> some View {

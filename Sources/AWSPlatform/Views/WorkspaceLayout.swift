@@ -33,8 +33,17 @@ enum WorkspaceLayout {
     static let listVerticalPadding: CGFloat = 8
     static let listRowSpacing: CGFloat = 4
     static let quickFilterSpacing: CGFloat = 4
-    static let quickFilterSelectionOpacity: Double = 0.18
+    /// Accent fill for selected sidebar rows and EC2 quick filters.
+    static let selectionOpacity: Double = 0.18
+    /// Primary fill for hovered sidebar rows and EC2 quick filters; also the Quick Jump entry's resting fill.
+    static let hoverOpacity: Double = 0.05
     static let selectionCornerRadius: CGFloat = 6
     static let selectionRowHorizontalPadding: CGFloat = 6
     static let listRowPadding: CGFloat = 8
+    static let detailHeaderPadding: CGFloat = 16
+    static let detailHeaderSpacing: CGFloat = 8
+    /// Shared non-EC2 card surface applied by `.surfaceCard()`.
+    static let cardCornerRadius: CGFloat = 8
+    static let cardBackgroundOpacity: Double = 0.035
+    static let cardBorderOpacity: Double = 0.06
 }

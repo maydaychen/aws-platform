@@ -28,9 +28,9 @@ struct EBSListView: View {
             List(vm.filteredResources, selection: $vm.selectedResource) { resource in
                 VStack(alignment: .leading, spacing: 6) {
                     Text(resource.name).fontWeight(.medium).lineLimit(2).help(resource.name)
-                    Text(resource.id).font(.caption.monospaced()).foregroundColor(.secondary)
+                    Text(resource.id).font(.subheadline.monospaced()).foregroundColor(.secondary)
                     Text([resource.sizeGiB.map { "\($0) GiB" }, resource.volumeType, resource.state].compactMap { $0 }.joined(separator: " · "))
-                        .font(.caption).foregroundColor(.secondary)
+                        .font(.subheadline).foregroundColor(.secondary)
                 }.padding(.vertical, 5).tag(resource)
             }
             .listStyle(.inset)

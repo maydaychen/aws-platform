@@ -176,8 +176,7 @@ private struct ResourceMetricChart: View {
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .padding(12)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.07)))
+        .surfaceCard(.control)
     }
 
     private var chartPoints: [MetricChartPoint] {

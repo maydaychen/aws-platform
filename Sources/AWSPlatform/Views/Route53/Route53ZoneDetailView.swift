@@ -63,21 +63,17 @@ struct Route53ZoneDetailView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 10) {
-                Text(displayedZone.name).font(.title2.weight(.semibold))
-                    .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                if isLoading {
-                    Button(action: vm.cancelDetails) { Image(systemName: "xmark.circle") }
-                        .help(L10n.text("Cancel loading zone details, records and tags", locale: locale))
-                        .accessibilityLabel(L10n.text("Cancel loading hosted zone details", locale: locale))
-                }
-                Button(action: vm.refreshDetails) { Image(systemName: "arrow.clockwise") }
-                    .disabled(!isCurrentSelection || isLoading)
-                    .help(L10n.text("Refresh zone details, records and tags", locale: locale))
-                    .accessibilityLabel(L10n.text("Refresh hosted zone details", locale: locale))
+        ResourceDetailHeader(displayedZone.name) {
+            if isLoading {
+                Button(action: vm.cancelDetails) { Image(systemName: "xmark.circle") }
+                    .help(L10n.text("Cancel loading zone details, records and tags", locale: locale))
+                    .accessibilityLabel(L10n.text("Cancel loading hosted zone details", locale: locale))
             }
+            Button(action: vm.refreshDetails) { Image(systemName: "arrow.clockwise") }
+                .disabled(!isCurrentSelection || isLoading)
+                .help(L10n.text("Refresh zone details, records and tags", locale: locale))
+                .accessibilityLabel(L10n.text("Refresh hosted zone details", locale: locale))
+        } details: {
             Label(L10n.text(displayedZone.isPrivate ? "Private hosted zone · Global" : "Public hosted zone · Global", locale: locale),
                   systemImage: displayedZone.isPrivate ? "lock" : "globe")
                 .font(.caption).foregroundColor(.secondary)
@@ -86,7 +82,6 @@ struct Route53ZoneDetailView: View {
                 CopyButton(value: zone.id, label: "Copy hosted zone ID")
             }
         }
-        .padding(16)
     }
 
     @ViewBuilder

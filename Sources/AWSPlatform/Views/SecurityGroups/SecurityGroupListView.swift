@@ -28,7 +28,7 @@ struct SecurityGroupListView: View {
             List(vm.filteredGroups, selection: $vm.selectedGroup) { group in
                 VStack(alignment: .leading, spacing: 6) {
                     Text(group.name).fontWeight(.medium).lineLimit(2).help(group.name)
-                    Text(group.id).font(.caption.monospaced()).foregroundColor(.secondary).lineLimit(1)
+                    Text(group.id).font(.subheadline.monospaced()).foregroundColor(.secondary).lineLimit(1)
                 }
                 .padding(.vertical, 5).tag(group)
             }

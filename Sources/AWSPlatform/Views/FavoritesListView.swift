@@ -37,7 +37,7 @@ struct FavoritesListView: View {
                                     .fontWeight(.medium)
                                     .lineLimit(1)
                                 Text("\(favorite.service.rawValue) · \(favorite.profileName) · \(favorite.region)")
-                                    .font(.caption)
+                                    .font(.subheadline)
                                     .foregroundColor(.secondary)
                                     .lineLimit(1)
                             }

@@ -3,6 +3,7 @@ import SwiftUI
 struct EC2ListView: View {
     @Environment(\.locale) private var locale
     @ObservedObject var vm: EC2ViewModel
+    @State private var hoveredFilter: String?
 
     var body: some View {
         let filteredInstances = vm.filteredInstances
@@ -28,7 +29,7 @@ struct EC2ListView: View {
                         .lineLimit(1)
                         .help(instance.name)
                     Text(instance.instanceId)
-                        .font(.caption.monospaced())
+                        .font(.subheadline.monospaced())
                         .foregroundColor(.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -43,7 +44,7 @@ struct EC2ListView: View {
                             .frame(width: 7, height: 7)
                         Text(instance.state).lineLimit(1)
                     }
-                    .font(.caption)
+                    .font(.subheadline)
                     .foregroundColor(.secondary)
                 }
                 .padding(.vertical, WorkspaceLayout.listRowPadding)
@@ -112,12 +113,20 @@ struct EC2ListView: View {
             .padding(.horizontal, WorkspaceLayout.controlSpacing)
             .padding(.vertical, WorkspaceLayout.quickFilterSpacing)
             .frame(maxWidth: .infinity)
-            .background(selected ? Color.accentColor.opacity(WorkspaceLayout.quickFilterSelectionOpacity) : Color.clear)
+            .background(selected ? Color.accentColor.opacity(WorkspaceLayout.selectionOpacity)
+                        : (hoveredFilter == state ? Color.primary.opacity(WorkspaceLayout.hoverOpacity) : Color.clear))
             .clipShape(RoundedRectangle(cornerRadius: WorkspaceLayout.selectionCornerRadius))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("ec2-filter-\(state)")
+        .onHover { hovering in
+            if hovering {
+                hoveredFilter = state
+            } else if hoveredFilter == state {
+                hoveredFilter = nil
+            }
+        }
     }
 }

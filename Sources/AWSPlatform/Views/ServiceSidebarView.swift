@@ -8,6 +8,7 @@ struct ServiceSidebarView: View {
     let onOpenQuickJump: (() -> Void)?
     @AppStorage("sidebar.ec2Expanded") private var ec2Expanded = true
     @AppStorage("sidebar.cloudWatchExpanded") private var cloudWatchExpanded = true
+    @State private var hoveredService: AWSService?
 
     init(selectedService: Binding<AWSService>, destination: Binding<WorkspaceDestination>,
          defaults: UserDefaults = .standard, onOpenQuickJump: (() -> Void)? = nil) {
@@ -35,7 +36,7 @@ struct ServiceSidebarView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 8)
-                            .background(Color.primary.opacity(0.05),
+                            .background(Color.primary.opacity(WorkspaceLayout.hoverOpacity),
                                         in: RoundedRectangle(cornerRadius: WorkspaceLayout.selectionCornerRadius))
                             .contentShape(Rectangle())
                         }
@@ -157,15 +158,24 @@ struct ServiceSidebarView: View {
     }
 
     private func serviceButton(_ service: AWSService, child: Bool = false) -> some View {
-        Button { activate(.resources, service: service) } label: {
+        let isSelected = destination == .resources && selectedService == service
+        return Button { activate(.resources, service: service) } label: {
             Label(L10n.text(service.sidebarTitle, locale: locale), systemImage: service.icon)
                 .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                 .padding(10).padding(.leading, child ? WorkspaceLayout.sidebarChildIndent : 0)
-                .background(destination == .resources && selectedService == service ? Color.accentColor.opacity(0.18) : Color.clear)
+                .background(isSelected ? Color.accentColor.opacity(WorkspaceLayout.selectionOpacity)
+                            : (hoveredService == service ? Color.primary.opacity(WorkspaceLayout.hoverOpacity) : Color.clear))
                 .clipShape(RoundedRectangle(cornerRadius: WorkspaceLayout.selectionCornerRadius)).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("service.\(service.rawValue)")
+        .onHover { hovering in
+            if hovering {
+                hoveredService = service
+            } else if hoveredService == service {
+                hoveredService = nil
+            }
+        }
     }
 
     private func activate(_ nextDestination: WorkspaceDestination, service: AWSService? = nil) {
@@ -224,7 +234,8 @@ private struct WorkspaceSidebarButton: View {
             Label(L10n.text(title, locale: locale), systemImage: systemImage)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(10)
-                .background(isSelected ? Color.accentColor.opacity(0.18) : (isHovered ? Color.primary.opacity(0.05) : Color.clear))
+                .background(isSelected ? Color.accentColor.opacity(WorkspaceLayout.selectionOpacity)
+                            : (isHovered ? Color.primary.opacity(WorkspaceLayout.hoverOpacity) : Color.clear))
                 .clipShape(RoundedRectangle(cornerRadius: WorkspaceLayout.selectionCornerRadius))
                 .contentShape(Rectangle())
         }

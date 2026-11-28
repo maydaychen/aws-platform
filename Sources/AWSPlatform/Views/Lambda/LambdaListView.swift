@@ -74,7 +74,7 @@ struct LambdaListView: View {
                             Text("\(memorySize) MB")
                         }
                     }
-                    .font(.caption)
+                    .font(.subheadline)
                     .foregroundColor(.secondary)
                     .lineLimit(1)
                 }

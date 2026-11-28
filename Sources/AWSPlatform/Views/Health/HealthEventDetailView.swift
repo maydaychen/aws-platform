@@ -50,21 +50,17 @@ struct HealthEventDetailView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 10) {
-                Text(HealthDisplay.returned(displayedEvent.typeCode, locale: locale)).font(.title2.weight(.semibold))
-                    .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                if isLoading {
-                    Button(action: vm.cancelDetails) { Image(systemName: "xmark.circle") }
-                        .help(L10n.text("Cancel loading event details and affected entities", locale: locale))
-                        .accessibilityLabel(L10n.text("Cancel loading Health event details", locale: locale))
-                }
-                Button(action: vm.refreshDetails) { Image(systemName: "arrow.clockwise") }
-                    .disabled(!isCurrentSelection || isLoading)
-                    .help(L10n.text("Refresh event details and affected entities", locale: locale))
-                    .accessibilityLabel(L10n.text("Refresh Health event details", locale: locale))
+        ResourceDetailHeader(HealthDisplay.returned(displayedEvent.typeCode, locale: locale)) {
+            if isLoading {
+                Button(action: vm.cancelDetails) { Image(systemName: "xmark.circle") }
+                    .help(L10n.text("Cancel loading event details and affected entities", locale: locale))
+                    .accessibilityLabel(L10n.text("Cancel loading Health event details", locale: locale))
             }
+            Button(action: vm.refreshDetails) { Image(systemName: "arrow.clockwise") }
+                .disabled(!isCurrentSelection || isLoading)
+                .help(L10n.text("Refresh event details and affected entities", locale: locale))
+                .accessibilityLabel(L10n.text("Refresh Health event details", locale: locale))
+        } details: {
             HStack(spacing: 10) {
                 HealthStatusLabel(status: displayedEvent.status)
                 Text(L10n.text("All times in UTC", locale: locale)).foregroundColor(.secondary)
@@ -76,7 +72,6 @@ struct HealthEventDetailView: View {
                 CopyButton(value: event.arn, label: "Copy event ARN")
             }
         }
-        .padding(16)
     }
 
     @ViewBuilder
@@ -133,6 +128,6 @@ struct HealthEventDetailView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+        .surfaceCard()
     }
 }

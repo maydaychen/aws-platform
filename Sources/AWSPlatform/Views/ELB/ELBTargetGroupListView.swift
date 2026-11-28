@@ -25,7 +25,7 @@ struct ELBTargetGroupListView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(group.name).fontWeight(.medium).lineLimit(2).help(group.name)
                     Text("\(group.targetType) · \(ELBDisplay.returned(group.protocolName, locale: locale))\(group.port.map { ":\($0)" } ?? "")")
-                        .font(.caption).foregroundColor(.secondary).lineLimit(1)
+                        .font(.subheadline).foregroundColor(.secondary).lineLimit(1)
                 }
                 .padding(.vertical, 5).tag(group).help(group.arn)
             }

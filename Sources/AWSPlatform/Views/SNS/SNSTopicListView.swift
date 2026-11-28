@@ -25,7 +25,7 @@ struct SNSTopicListView: View {
                         Image(systemName: "dot.radiowaves.left.and.right").foregroundColor(.secondary)
                         Text(L10n.text(topic.kind.title, locale: locale)).foregroundColor(.secondary)
                     }
-                    .font(.caption)
+                    .font(.subheadline)
                 }
                 .padding(.vertical, 5).tag(topic).help(topic.arn)
             }

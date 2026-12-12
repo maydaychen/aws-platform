@@ -126,6 +126,28 @@ final class ProfileBarPresentationTests: XCTestCase {
             let list = try XCTUnwrap(scrollViews.first { controlFrame($0, in: view).minY >= searchFrame.maxY })
             XCTAssertEqual(list.bounds.height, WorkspaceLayout.profileListHeight, accuracy: 1,
                            "A short prompt must leave the full list height available")
+            let searchBottom = controlFrame(list, in: view).minY - WorkspaceLayout.controlSpacing
+            XCTAssertEqual(searchBottom - searchFrame.midY, WorkspaceLayout.profileSearchHeight / 2, accuracy: 1,
+                           "Center the editable text in the taller Profile search field")
+            func waitForSearchFocus(_ expected: Bool) -> Bool {
+                let deadline = Date().addingTimeInterval(3)
+                repeat {
+                    RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+                    if (search.currentEditor() != nil) == expected { return true }
+                } while Date() < deadline
+                return false
+            }
+            XCTAssertTrue(waitForSearchFocus(true), "Wait for the initial automatic focus before resigning")
+            XCTAssertTrue(window.makeFirstResponder(nil))
+            XCTAssertTrue(waitForSearchFocus(false), "Search must lose focus before the click")
+            let point = view.convert(NSPoint(x: searchFrame.midX, y: searchBottom - 4), to: nil)
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                let click = try XCTUnwrap(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
+                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                    context: nil, eventNumber: 1, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0))
+                window.sendEvent(click)
+            }
+            XCTAssertTrue(waitForSearchFocus(true), "Clicking the padding must focus Profile search")
         } else if case .failed = vm.profileStatus {
             let message = try XCTUnwrap(scrollViews.first { controlFrame($0, in: view).maxY <= searchFrame.minY })
             XCTAssertLessThanOrEqual(message.bounds.height, 132)

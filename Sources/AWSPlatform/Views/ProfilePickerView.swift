@@ -10,12 +10,31 @@ struct ProfilePickerView: View {
 
     private var profiles: [AWSProfile] { vm.filteredProfiles(matching: query) }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: WorkspaceLayout.controlSpacing) {
-            TextField(L10n.text("Search profiles, account IDs or roles", locale: locale), text: $query)
-                .textFieldStyle(.roundedBorder)
+    private var searchField: some View {
+        let placeholder = L10n.text("Search profiles, account IDs or roles", locale: locale)
+        let shape = RoundedRectangle(cornerRadius: WorkspaceLayout.actionRadius, style: .continuous)
+        return HStack(spacing: WorkspaceLayout.controlSpacing) {
+            Image(systemName: "magnifyingglass")
+                .foregroundColor(WorkspaceTheme.muted)
+                .accessibilityHidden(true)
+            TextField(placeholder, text: $query, prompt: Text(placeholder).foregroundColor(WorkspaceTheme.sub))
+                .textFieldStyle(.plain)
+                .foregroundColor(WorkspaceTheme.ink)
                 .focused($searchFocused)
                 .accessibilityIdentifier("profile.search")
+        }
+        .font(.system(size: 14))
+        .padding(.horizontal, WorkspaceLayout.contextSpacing)
+        .frame(minHeight: WorkspaceLayout.profileSearchHeight)
+        .background(WorkspaceTheme.glass, in: shape)
+        .overlay(shape.strokeBorder(searchFocused ? WorkspaceTheme.accent : WorkspaceTheme.border))
+        .contentShape(shape)
+        .onTapGesture { searchFocused = true }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: WorkspaceLayout.controlSpacing) {
+            searchField
                 .onSubmit {
                     if let highlightedID, profiles.contains(where: { $0.id == highlightedID }) {
                         vm.selectProfile(id: highlightedID)

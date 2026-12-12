@@ -12,6 +12,7 @@ enum WorkspaceLayout {
     static let contextSpacing: CGFloat = 12
     static let controlSpacing: CGFloat = 8
     static let profilePopoverWidth: CGFloat = 420
+    static let profileSearchHeight: CGFloat = 38
     static let profileListHeight: CGFloat = 300
     static let overviewLabelWidth: CGFloat = 132
     static let s3ConfirmationWidth: CGFloat = 520

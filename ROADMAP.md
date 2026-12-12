@@ -24,6 +24,7 @@
 
 ## 最近验证
 
+- 2026-12-13 01:58  Profile 搜索框通过中英文、深浅色、留白点击聚焦与长错误回归。项目门禁通过，含 1,639 项离线测试。arm64 本机安装后确认搜索框高 38 pt，输入无匹配词可见提示，清空后列表恢复到 300 pt。未选择 Profile 或查询 AWS。
 - 2026-12-13 01:34  Profile 弹窗在中英文及深浅色下通过原生布局回归。中文深色测试中，短提示下列表从 214.5 pt 恢复到 300 pt，长错误保留 132 pt 滚动区。项目门禁通过，含 1,639 项离线测试。arm64 构建通过签名与隐私检查，本机确认弹窗间距、无匹配提示与清空搜索恢复。未选择 Profile 或查询 AWS。
 - 2026-12-13 00:55  双栏工作台通过 `scripts/verify-before-push.sh`，含构建、1,639 项离线测试、文件规模、差异和设计规范检查。恢复已选 Profile 验证失败时的本地收藏入口后，重新构建并通过 58 项定向回归。以模拟资源检查中英文原生渲染、深浅色、1,000 × 600 pt 主区及 480 pt 窄详情。未使用真实 AWS、建立 SSM 会话或执行实际 S3 传输。
 - 2026-11-28 15:43：完成 `DESIGN.md` 同步与 A+B 样式优化并通过 `@verifier` 独立复核；`swift build` 无新增警告、`swift test` 全部 1,635 项测试通过（0 失败，含 `RDSInsightsPresentationTests`、`S3TransferPresentationTests` 与 `ServiceSidebarPresentationTests`），`python3 scripts/harness/verify.py --mode task` 通过（`source-file-lines` 检查 391 个文件、保留 11 个既有超 500 行警告、`ContentView.swift` 为 962 行且新增／修改文件均低于 500 行，`git-diff-check` 与 `design-spec-lint` 均为 0 错误／0 警告）。尚未在真实启动桌面窗口逐页手动截图核对悬停态与各服务卡片视觉渲染。
@@ -86,6 +87,7 @@
 
 ## 最近完成
 
+- 2026-12-13 01:58  Profile 搜索框加高至 38 pt，采用工作台搜索图标、圆角及焦点描边，点击输入框内的留白也可聚焦。
 - 2026-12-13 01:34  修复 Profile 弹窗在短提示下挤压搜索框和列表的问题，状态区按内容取高，长错误仍可滚动。
 - 2026-12-13 00:55  主窗口整合快速跳转、身份、区域和主题切换，服务与工作区入口移入列表上方菜单。EC2 更新状态与收藏筛选、详情快捷操作、四项摘要和安全规则优先布局，跳转时清除冲突筛选。同步双语说明与原生截图。
 - 2026-11-28 15:43：完成 `DESIGN.md` 同步与桌面端 A+B 样式优化：在 `WorkspaceLayout` 登记悬停（`0.05`）、选中（`0.18`）与非 EC2 卡片表面 token 并为侧栏服务行和 EC2 快速筛选补齐 `onHover`；新增共享 `.surfaceCard()`（8 pt 圆角与 1 px 轻描边／高对比度适配）收敛全仓 24 处重复卡片表面（保留 EC2 摘要与 SNS 节点专属规则）；将 `NoticeBanner` 正文提至 `.callout`，收拢 `ResourceRelationshipsView` 重复导航提示至按钮 `.help`；将 18 个资源列表次行从 `.caption` 提至语义 `.subheadline`，并抽出轻量共享 `ResourceDetailHeader` 统一非 EC2 服务详情顶栏层级与留白。

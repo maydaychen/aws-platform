@@ -28,7 +28,9 @@ final class ProfileBarPresentationTests: XCTestCase {
         XCTAssertNil(vm.selectedProfileID)
         XCTAssertEqual(vm.selectedSession?.id, session)
         XCTAssertEqual(vm.profileStatus, .idle)
-        try renderPanel(vm, language: "zh-Hans", scheme: .dark)
+        for (language, scheme) in appearances {
+            try renderPanel(vm, language: language, scheme: scheme)
+        }
         XCTAssertNil(vm.selectedProfileID)
         vm.selectProfile(id: "production-platform-readonly-profile")
         for (language, scheme) in appearances {
@@ -116,6 +118,19 @@ final class ProfileBarPresentationTests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(0.1))
         view.layoutSubtreeIfNeeded()
         let controls = controlFrames(in: view)
+        let children = descendants(view)
+        let search = try XCTUnwrap(children.compactMap { $0 as? NSTextField }.first)
+        let searchFrame = controlFrame(search, in: view)
+        let scrollViews = children.compactMap { $0 as? NSScrollView }
+        if vm.selectedProfileID == nil {
+            let list = try XCTUnwrap(scrollViews.first { controlFrame($0, in: view).minY >= searchFrame.maxY })
+            XCTAssertEqual(list.bounds.height, WorkspaceLayout.profileListHeight, accuracy: 1,
+                           "A short prompt must leave the full list height available")
+        } else if case .failed = vm.profileStatus {
+            let message = try XCTUnwrap(scrollViews.first { controlFrame($0, in: view).maxY <= searchFrame.minY })
+            XCTAssertLessThanOrEqual(message.bounds.height, 132)
+            XCTAssertGreaterThan(try XCTUnwrap(message.documentView).bounds.height, message.contentSize.height)
+        }
         XCTAssertGreaterThanOrEqual(controls.count, vm.selectedSession == nil ? 3 : 4,
                                     "Reload, the profile source, optional SSO login and profile search must remain available")
         for frame in controls {

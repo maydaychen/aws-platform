@@ -216,6 +216,7 @@ struct ProfileIdentityPanel: View {
                 ScrollView { status }.frame(height: 132)
             }
             .frame(maxHeight: 132, alignment: .topLeading)
+            .fixedSize(horizontal: false, vertical: true)
             if !vm.isSigningIn, !vm.availableProfiles.isEmpty {
                 Divider()
                 ProfilePickerView(vm: vm)

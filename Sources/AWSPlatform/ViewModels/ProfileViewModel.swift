@@ -172,7 +172,14 @@ final class ProfileViewModel: ObservableObject {
 
     var selectionPrompt: String {
         if isSigningIn { return "Complete session login, then select a profile to load resources." }
-        if profileSource == nil { return "Select an SSO session to sign in, then choose a profile." }
+        if profileSource == nil {
+            if profiles.contains(where: { $0.ssoSessionName == nil }) {
+                return sessions.isEmpty
+                    ? "Choose Other profiles to continue."
+                    : "Choose an SSO session or Other profiles to continue."
+            }
+            if !sessions.isEmpty { return "Select an SSO session to sign in, then choose a profile." }
+        }
         if availableProfiles.isEmpty {
             return "No profiles are configured for this selection. Add a profile to your AWS configuration, then reload."
         }

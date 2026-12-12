@@ -48,6 +48,7 @@ struct ContentView: View {
     @State private var relationshipTopic: SNSTopic?
     @State private var showsResourceRelationships = false
     @State var showsQuickJump = false
+    @State private var showsIdentity = false
 
     init() {
         _selectedService = State(initialValue: AWSService(rawValue: UserDefaults.standard.string(forKey: "selectedService") ?? "") ?? .ec2)
@@ -164,7 +165,8 @@ struct ContentView: View {
             }, onLogin: signIn, onCancelLogin: { loginTask?.cancel() },
                showsResourceRegion: destination != .costs && destination != .health
                     && !(destination == .resources && selectedService == .route53),
-               globalScopeMessage: destination == .costs ? "Cost regions are selected below" : "Global service · Current account")
+               globalScopeMessage: destination == .costs ? "Cost regions are selected below" : "Global service · Current account",
+               onQuickJump: { showsQuickJump = true }, identityPresented: $showsIdentity)
             if let message = elbNavigation.error ?? relatedNavigation.error ?? favoriteNavigation.error ?? favoritesVM.storageError {
                 HStack {
                     NoticeBanner(message: message)
@@ -179,28 +181,14 @@ struct ContentView: View {
                 .padding(.horizontal)
                 .padding(.bottom, 8)
             }
-            Divider()
-            HSplitView {
-                ServiceSidebarView(selectedService: $selectedService, destination: $destination) {
-                    showsQuickJump = true
-                }
-                if destination == .costs {
-                    costPane
-                        .frame(minWidth: 720, maxWidth: .infinity, maxHeight: .infinity)
-                } else if destination == .health {
-                    healthPane
-                        .frame(minWidth: 720, maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    middlePane
-                        .frame(minWidth: 280, idealWidth: 320, maxWidth: 420)
-                        .disabled(!showingFavorites && !showingRecents && (!profileVM.isProfileReady || favoriteNavigation.target != nil || relatedNavigation.target != nil || elbNavigation.target != nil))
-                    resourceDetail
-                        .frame(minWidth: 480, maxWidth: .infinity, maxHeight: .infinity)
-                        .contentTransition(reduceMotion ? .identity : .opacity)
-                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: detailSelectionID)
-                        .id([profileVM.selectedProfileID ?? "", selectedService == .route53 ? "global" : profileVM.selectedRegion, selectedService.rawValue])
-                }
-            }
+            WorkspaceTheme.border.frame(height: 1)
+            workspace
+        }
+        .background(WorkspaceTheme.paper)
+        .ignoresSafeArea(.container, edges: .top)
+        .trackServiceGroup(selectedService, in: destination)
+        .focusedSceneValue(\.openWorkspace) { selection in
+            destination = selection
         }
         .sheet(item: $relationshipTopic) { topic in
             SNSRelationshipView(topic: topic, snsVM: snsVM, vm: relationshipsVM,
@@ -331,15 +319,33 @@ struct ContentView: View {
     }
 
     @ViewBuilder
-    private var costPane: some View {
-        if profileVM.selectedProfile == nil {
-            EmptyStateView(text: profileVM.selectionPrompt, icon: "person.crop.circle")
-                .padding()
-        } else if !profileVM.isProfileReady {
-            EmptyStateView(text: "Connect the selected profile to load costs.", icon: "cloud")
-                .padding()
+    private var workspace: some View {
+        // Local favorites remain manageable after a manual selection, even if verification fails.
+        let needsConnection = showingFavorites ? profileVM.selectedProfile == nil : !profileVM.isProfileReady
+        if needsConnection || destination == .costs || destination == .health {
+            VStack(spacing: 0) {
+                WorkspaceServicePicker(selectedService: $selectedService, destination: $destination) {
+                    EmptyView()
+                }
+                if needsConnection {
+                    WorkspaceConnectionView(vm: profileVM) { showsIdentity = true }
+                } else if destination == .costs {
+                    CostView(vm: costVM)
+                } else {
+                    HealthView(vm: healthVM)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else {
-            CostView(vm: costVM)
+            WorkspaceBrowser(selectedService: $selectedService, destination: $destination, ec2: ec2VM,
+                             isNavigating: favoriteNavigation.target != nil || relatedNavigation.target != nil || elbNavigation.target != nil) {
+                middlePane
+            } detail: {
+                resourceDetail
+                    .contentTransition(reduceMotion ? .identity : .opacity)
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: detailSelectionID)
+                    .id([profileVM.selectedProfileID ?? "", selectedService == .route53 ? "global" : profileVM.selectedRegion, selectedService.rawValue])
+            }
         }
     }
 
@@ -348,19 +354,6 @@ struct ContentView: View {
               case .valid(let identity) = profileVM.profileStatus else { return }
         costVM.configure(scope: CostScope(profile: profile, identity: identity))
         if destination == .costs { costVM.loadIfNeeded() }
-    }
-
-    @ViewBuilder
-    private var healthPane: some View {
-        if profileVM.selectedProfile == nil {
-            EmptyStateView(text: profileVM.selectionPrompt, icon: "person.crop.circle")
-                .padding()
-        } else if !profileVM.isProfileReady {
-            EmptyStateView(text: "Connect the selected profile to load Health events.", icon: "heart.text.square")
-                .padding()
-        } else {
-            HealthView(vm: healthVM)
-        }
     }
 
     private func configureHealth() {
@@ -495,12 +488,8 @@ struct ContentView: View {
 
     @ViewBuilder
     private var middlePane: some View {
-        if profileVM.selectedProfile == nil {
-            EmptyStateView(text: "No profile selected", icon: "person.crop.circle")
-        } else if showingFavorites {
+        if showingFavorites {
             FavoritesListView(vm: favoritesVM, onOpen: openFavorite)
-        } else if !profileVM.isProfileReady {
-            EmptyStateView(text: "Connect the selected profile to load resources.", icon: "cloud")
         } else if showingRecents {
             RecentResourcesListView(vm: recentsVM, scope: currentRecentScope) {
                 openSavedResource($0, source: .recent)
@@ -514,7 +503,8 @@ struct ContentView: View {
     private var serviceList: some View {
         switch selectedService {
         case .ec2:
-            EC2ListView(vm: ec2VM)
+            let favorites = favoritesVM.ec2InstanceIDs(scope: currentRecentScope, region: profileVM.selectedRegion)
+            EC2ListView(vm: ec2VM, isFavorite: { favorites.contains($0.instanceId) })
         case .lambda:
             LambdaListView(vm: lambdaVM)
         case .s3:
@@ -551,17 +541,11 @@ struct ContentView: View {
 
     @ViewBuilder
     private var resourceDetail: some View {
-        if profileVM.selectedProfile == nil {
-            EmptyStateView(text: profileVM.selectionPrompt, icon: "person.crop.circle")
-                .padding()
-        } else if showingFavorites {
+        if showingFavorites {
             EmptyStateView(text: "Select a favorite from the current profile to open its saved region and resource.", icon: "star")
                 .padding()
         } else if showingRecents {
             EmptyStateView(text: "Select a recent resource to reopen it in its saved region.", icon: "clock.arrow.circlepath")
-                .padding()
-        } else if !profileVM.isProfileReady {
-            EmptyStateView(text: "Waiting for the selected profile to connect.", icon: "cloud")
                 .padding()
         } else if let target = favoriteNavigation.target {
             navigationProgressView(title: target.displayName, subtitle: "\(target.profileName) · \(target.region)")

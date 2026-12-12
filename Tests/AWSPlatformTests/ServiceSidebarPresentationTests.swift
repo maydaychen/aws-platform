@@ -277,5 +277,6 @@ private struct SidebarPresentationFixture: View {
             ServiceSidebarView(selectedService: $state.service, destination: $state.destination, defaults: defaults)
             Text(state.service.rawValue).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .trackServiceGroup(state.service, in: state.destination, defaults: defaults)
     }
 }

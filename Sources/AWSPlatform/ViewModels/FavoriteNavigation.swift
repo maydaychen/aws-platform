@@ -176,8 +176,7 @@ final class FavoriteNavigation: ObservableObject {
                 finish(found: false, loadError: ec2.error ?? "The saved resource list is not ready. Refresh the selected profile and try again.")
                 return
             }
-            ec2.searchText = ""
-            ec2.stateFilter = "All"
+            ec2.resetFilters()
             ec2.selectedInstance = ec2.instances.first { $0.instanceId == target.resourceID }
             finish(found: ec2.selectedInstance != nil, loadError: ec2.error)
         case .lambda:
@@ -359,8 +358,7 @@ final class FavoriteNavigation: ObservableObject {
                 finish(found: false, loadError: ec2.error ?? "The saved resource list is not ready. Refresh the selected profile and try again.")
                 return
             }
-            ec2.searchText = ""
-            ec2.stateFilter = "All"
+            ec2.resetFilters()
             ec2.selectedInstance = ec2.instances.first { $0.instanceId == reference.resourceID }
             finish(found: ec2.selectedInstance != nil, loadError: nil)
         case .lambda:

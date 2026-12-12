@@ -6,6 +6,7 @@ struct SettingsView: View {
     @ObservedObject var updates: AppUpdateController
     @ObservedObject var transfers: TransferActivity
     @ObservedObject var cliUpdates: AWSCLIUpdateViewModel
+    @AppStorage("workspaceAppearance") private var appearance = "system"
 
     var body: some View {
         Form {
@@ -17,6 +18,13 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.menu)
                 .accessibilityIdentifier("app-language")
+                Picker(L10n.text("Theme", locale: locale), selection: $appearance) {
+                    Text(L10n.text("Follow System", locale: locale)).tag("system")
+                    Text(L10n.text("Space Blue", locale: locale)).tag("dark")
+                    Text(L10n.text("Mist Silver", locale: locale)).tag("light")
+                }
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("workspace-theme")
             } header: {
                 Label(L10n.text("Appearance", locale: locale), systemImage: "globe")
             }

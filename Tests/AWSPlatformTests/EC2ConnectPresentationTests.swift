@@ -63,9 +63,11 @@ final class EC2ConnectPresentationTests: XCTestCase {
                 defer { window.close() }
                 window.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
                 settle(view)
-                // The bordered SwiftUI button renders through a focus-ring view;
-                // its accessibility identifier is not an NSView identifier.
-                let button = try XCTUnwrap(descendants(view).first { String(describing: type(of: $0)) == "_FocusRingView" })
+                // With the copy button next to the ID, Connect is the only wide primary action.
+                let button = try XCTUnwrap(descendants(view).first {
+                    String(describing: type(of: $0)) == "_FocusRingView" && !$0.isHiddenOrHasHiddenAncestor &&
+                        $0.bounds.width > WorkspaceLayout.actionSize && abs($0.bounds.height - WorkspaceLayout.actionSize) <= 1
+                })
                 let frame = button.convert(button.bounds, to: view)
                 XCTAssertGreaterThan(frame.width, 0)
                 XCTAssertGreaterThanOrEqual(frame.minX, 0)
@@ -111,7 +113,7 @@ final class EC2ConnectPresentationTests: XCTestCase {
         let up = try XCTUnwrap(NSEvent.mouseEvent(with: .leftMouseUp, location: point, modifierFlags: [],
             timestamp: ProcessInfo.processInfo.systemUptime + 0.001, windowNumber: window.windowNumber,
             context: nil, eventNumber: 2, clickCount: 1, pressure: 0))
-        // Native bordered controls enter a local tracking loop on mouseDown.
+        // Supply mouseUp for native controls that enter a local tracking loop on mouseDown.
         NSApplication.shared.postEvent(up, atStart: true)
         window.sendEvent(down)
         window.sendEvent(up)

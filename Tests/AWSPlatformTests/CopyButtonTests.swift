@@ -84,7 +84,7 @@ final class CopyButtonTests: XCTestCase {
         XCTAssertEqual(buttons.count, 4)
         guard buttons.count == 4 else { return }
 
-        try click(buttons[1], in: mounted)
+        try click(try XCTUnwrap(buttons.min { $0.bounds.height < $1.bounds.height }), in: mounted)
         try await until { pasteboard.string(forType: .string) == instance.instanceId }
         await settle()
 
@@ -122,7 +122,7 @@ final class CopyButtonTests: XCTestCase {
         let wideButtons = focusRingButtons(in: mounted.view)
         XCTAssertEqual(wideButtons.count, 4)
         guard wideButtons.count == 4 else { return }
-        try click(wideButtons[1], in: mounted)
+        try click(try XCTUnwrap(wideButtons.min { $0.bounds.height < $1.bounds.height }), in: mounted)
 
         try await until { pasteboard.string(forType: .string) == "i-first-instance" }
         await settle()
@@ -230,14 +230,6 @@ final class CopyButtonTests: XCTestCase {
     private func focusRingButtons(in root: NSView) -> [NSView] {
         descendants(root)
             .filter { String(describing: type(of: $0)) == "_FocusRingView" && !$0.isHiddenOrHasHiddenAncestor }
-            .sorted {
-                let first = $0.convert($0.bounds, to: root)
-                let second = $1.convert($1.bounds, to: root)
-                if abs(first.midY - second.midY) > 1 {
-                    return root.isFlipped ? first.midY < second.midY : first.midY > second.midY
-                }
-                return first.minX < second.minX
-            }
     }
 
     private func descendants(_ view: NSView) -> [NSView] {

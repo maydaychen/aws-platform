@@ -1974,3 +1974,28 @@
 "Services & Workspace" = "Services & Workspace";
 "Switch to %@ and search %@" = "Switch to %@ and search %@";
 "Workspace" = "Workspace";
+
+// Workspace and EC2
+"All protocols" = "All protocols";
+"Choose an SSO session or Other profiles to continue." = "Choose an SSO session or Other profiles to continue.";
+"Clear filters" = "Clear filters";
+"Configuration error" = "Configuration error";
+"Manage profiles" = "Manage profiles";
+"Mist Silver" = "Mist Silver";
+"Name, ID or IP" = "Name, ID or IP";
+"Network and security" = "Network and security";
+"Security group details" = "Security group details";
+"Select profile source" = "Select profile source";
+"Show all instances" = "Show all instances";
+"Show favorite instances only" = "Show favorite instances only";
+"Shutting down" = "Shutting down";
+"Space Blue" = "Space Blue";
+"Stopping" = "Stopping";
+"Switch service or workspace" = "Switch service or workspace";
+"Switch to Mist Silver" = "Switch to Mist Silver";
+"Switch to Space Blue" = "Switch to Space Blue";
+"System configuration" = "System configuration";
+"Terminated" = "Terminated";
+"Theme" = "Theme";
+"Choose Other profiles to continue." = "Choose Other profiles to continue.";
+"Services and workspaces" = "Services and workspaces";

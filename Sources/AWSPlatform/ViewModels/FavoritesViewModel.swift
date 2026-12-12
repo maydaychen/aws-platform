@@ -26,6 +26,13 @@ final class FavoritesViewModel: ObservableObject {
         favorites.contains { $0.id == favorite.id }
     }
 
+    func ec2InstanceIDs(scope: RecentResourceScope?, region: String) -> Set<String> {
+        guard let scope else { return [] }
+        return Set(favorites.lazy.filter {
+            $0.service == .ec2 && $0.region == region && scope.contains($0)
+        }.map(\.resourceID))
+    }
+
     func toggle(_ favorite: ResourceFavorite) {
         guard favorite.isValid, storageError == nil else { return }
         var updated = favorites.filter { $0.id != favorite.id }

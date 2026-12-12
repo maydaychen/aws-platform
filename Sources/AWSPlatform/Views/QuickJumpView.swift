@@ -45,6 +45,7 @@ struct QuickJumpView: View {
             footer
         }
         .frame(width: 560, height: 420)
+        .background(WorkspaceTheme.glass)
         .background(keyboardShortcuts)
         .onAppear {
             selectedID = displayItems.first?.id
@@ -59,7 +60,7 @@ struct QuickJumpView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
-                    .foregroundColor(.secondary)
+                    .foregroundColor(WorkspaceTheme.muted)
                 TextField(
                     L10n.text("Jump to loaded resources, favorites, recent history, or services…", locale: locale),
                     text: $query
@@ -73,7 +74,7 @@ struct QuickJumpView: View {
                         query = ""
                     } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .foregroundColor(.secondary)
+                            .foregroundColor(WorkspaceTheme.muted)
                     }
                     .buttonStyle(.plain)
                     .help(L10n.text("Clear search", locale: locale))
@@ -83,17 +84,17 @@ struct QuickJumpView: View {
             if let scopeSummary {
                 Text(scopeSummary)
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(WorkspaceTheme.muted)
                     .lineLimit(1)
                     .truncationMode(.middle)
             } else {
                 Text(L10n.text("Select and verify a profile to include loaded resources and ID lookup.", locale: locale))
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(WorkspaceTheme.muted)
             }
         }
         .padding(14)
-        .background(.bar)
+        .background(WorkspaceTheme.bar)
     }
 
     @ViewBuilder
@@ -103,14 +104,14 @@ struct QuickJumpView: View {
             VStack(spacing: 10) {
                 Image(systemName: "magnifyingglass")
                     .font(.title2)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(WorkspaceTheme.muted)
                 Text(L10n.text("No matching loaded resources, favorites, or services.", locale: locale))
                     .font(.callout)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(WorkspaceTheme.muted)
                 if !isProfileReady {
                     Text(L10n.text("Select a profile first to search resources and paste AWS IDs.", locale: locale))
                         .font(.caption)
-                        .foregroundColor(.secondary)
+                        .foregroundColor(WorkspaceTheme.muted)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -123,7 +124,7 @@ struct QuickJumpView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(L10n.text(group.section.title, locale: locale))
                                     .font(.caption.weight(.semibold))
-                                    .foregroundColor(.secondary)
+                                    .foregroundColor(WorkspaceTheme.muted)
                                     .padding(.horizontal, 10)
                                 ForEach(group.items) { item in
                                     row(item)
@@ -149,18 +150,18 @@ struct QuickJumpView: View {
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: item.systemImage)
-                    .foregroundColor(isSelected ? .accentColor : .secondary)
+                    .foregroundColor(isSelected ? WorkspaceTheme.accent : WorkspaceTheme.muted)
                     .frame(width: 18)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.title)
                         .font(.body)
-                        .foregroundColor(.primary)
+                        .foregroundColor(WorkspaceTheme.ink)
                         .lineLimit(1)
                         .truncationMode(.middle)
                     if !item.subtitle.isEmpty {
                         Text(item.subtitle)
                             .font(.caption.monospaced())
-                            .foregroundColor(.secondary)
+                            .foregroundColor(WorkspaceTheme.muted)
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }
@@ -168,15 +169,15 @@ struct QuickJumpView: View {
                 Spacer(minLength: 8)
                 Text(item.badge)
                     .font(.caption2.weight(.medium))
-                    .foregroundColor(.secondary)
+                    .foregroundColor(WorkspaceTheme.muted)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 4))
+                    .background(WorkspaceTheme.line, in: RoundedRectangle(cornerRadius: 4))
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(isSelected ? Color.accentColor.opacity(0.16) : Color.clear,
+            .background(isSelected ? WorkspaceTheme.active : Color.clear,
                         in: RoundedRectangle(cornerRadius: WorkspaceLayout.selectionCornerRadius))
             .contentShape(Rectangle())
         }
@@ -190,7 +191,7 @@ struct QuickJumpView: View {
         HStack {
             Text(L10n.text("Searches loaded data and local history only without extra AWS queries.", locale: locale))
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundColor(WorkspaceTheme.muted)
             Spacer()
             Button(L10n.text("Close", locale: locale)) {
                 dismiss()
@@ -198,7 +199,7 @@ struct QuickJumpView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(.bar)
+        .background(WorkspaceTheme.bar)
     }
 
     private var keyboardShortcuts: some View {

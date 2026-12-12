@@ -2,6 +2,7 @@
 
 ## 当前状态
 
+- 源码中的主窗口已改为双栏工作台。原生渲染与离线回归已完成，尚未重新打包、安装或发布。
 - 已切换为 **0.4.3（28）**通用匿名构建（Universal `arm64` + `x86_64`，macOS 13+），保留 **MIT License** 与 GitHub 公开提交身份：移除依赖 Developer ID 证书签名的 Sparkle 自动更新器及更新清单，设置页提供 GitHub Releases 直达入口；包含 EC2 SSM 交接临时脚本租约与过期残留回收加固，保留规则与边界见 [实施记录](docs/superpowers/plans/2026-10-26-ssm-script-cleanup.md) 与 [发布隐私门禁](docs/release-privacy.md)。
 - Universal `AWSPlatform.app`（含 ZIP 与 DMG 盘内应用）采用纯本地 ad-hoc 签名（`Signature=adhoc`、`TeamIdentifier=not set`），外层 DMG 容器本身未签名，已完成打包、结构化匿名断言、26 个第三方依赖许可与深度隐私扫描；Universal 实机启动、Gatekeeper 首次手动放行、Intel／macOS 13 实机及真实 AWS 账号尚未运行验收。
 - 用户已确认此前版本既有功能的真实账号日常使用通过；平台、权限、数据量及失败路径的专项覆盖仍需补充，不重新作为整体日常使用验收的阻塞。
@@ -10,7 +11,7 @@
 
 | 范围 | 当前能力 |
 | --- | --- |
-| 账号与工作台 | Session 登录、显式 Profile 选择与身份验证、Region 切换、Cmd+K 快速定位、统一搜索及自适应界面 |
+| 账号与工作台 | Session 登录、显式 Profile 选择与身份验证、Region 切换、双栏工作台、服务切换菜单、Cmd+K 快速定位及深空蓝／雾银白双主题 |
 | 资源浏览 | EC2、Lambda、S3、RDS、ASG、CodeCommit 的列表、详情及已实现子模块 |
 | 网络与关联 | 安全组、Route 53、ELBv2、目标组及统一资源关联与精确导航 |
 | 监控与费用 | Cost Explorer、CloudWatch 告警／指标／日志、SNS Topic 与配置调用链、Health 当前账号／组织事件 |
@@ -23,6 +24,7 @@
 
 ## 最近验证
 
+- 2026-12-13 00:55  双栏工作台通过 `scripts/verify-before-push.sh`，含构建、1,639 项离线测试、文件规模、差异和设计规范检查。恢复已选 Profile 验证失败时的本地收藏入口后，重新构建并通过 58 项定向回归。以模拟资源检查中英文原生渲染、深浅色、1,000 × 600 pt 主区及 480 pt 窄详情。未使用真实 AWS、建立 SSM 会话或执行实际 S3 传输。
 - 2026-11-28 15:43：完成 `DESIGN.md` 同步与 A+B 样式优化并通过 `@verifier` 独立复核；`swift build` 无新增警告、`swift test` 全部 1,635 项测试通过（0 失败，含 `RDSInsightsPresentationTests`、`S3TransferPresentationTests` 与 `ServiceSidebarPresentationTests`），`python3 scripts/harness/verify.py --mode task` 通过（`source-file-lines` 检查 391 个文件、保留 11 个既有超 500 行警告、`ContentView.swift` 为 962 行且新增／修改文件均低于 500 行，`git-diff-check` 与 `design-spec-lint` 均为 0 错误／0 警告）。尚未在真实启动桌面窗口逐页手动截图核对悬停态与各服务卡片视觉渲染。
 - 2026-11-25 00:44：完成 AWS 控制台深链跳转、当前 Profile `Cmd+K` 快速定位、日志 JSON 格式化／关键词高亮与错误提示条 IAM 权限动作提取／策略片段复制功能；全量 `swift test -Xswiftc -strict-concurrency=complete -Xswiftc -warnings-as-errors` 1,635 项测试全部通过（含新增 7 项 `AWSConsoleURLBuilderTests`、`QuickJumpTests`、`LogAndPermissionEnhancementTests`，0 失败、0 编译警告），`python3 scripts/harness/verify.py --mode task` 通过（`source-file-lines` 检查 389 个文件、保留 11 个既有超 500 行警告、`ContentView.swift` 为 962 行且新增／拆分文件均 <= 250 行，`git-diff-check` 与 `design-spec-lint` 均为 0 错误／0 警告）。尚未运行真实 macOS 桌面窗口（`swift run`、`Cmd+K` 面板交互、点击「在 AWS 控制台打开」调起浏览器与日志界面渲染）验证。
 - 2026-11-24 15:13：修复 EC2 Instance ID 及各服务详情页复制按钮缺少点击反馈的问题，新增 `CopyFeedbackState` 与 `ObservedCopyButton` 并统一替换内联 `NSPasteboard` 调用（`EC2DetailHeaderView` 保留 `ViewThatFits` 横纵断点内的已复制状态、切换资源立即复位，支持中英文 `"Copied"` / `"已复制"` 绿色对勾文案、工具提示／辅助功能标签、`accessibilityReduceMotion` 与 1.5 秒自动复位）；全量 `swift test -Xswiftc -strict-concurrency=complete -Xswiftc -warnings-as-errors` 1,628 项测试通过（含 6 项新增 `CopyButtonTests` 离线状态机、私有剪贴板、离屏点击与 Vision OCR 检查，0 失败、0 编译警告），`python3 scripts/harness/verify.py --mode task` 通过（`source-file-lines` 377 个文件、11 个既有超 500 行警告，`git-diff-check`、`design-spec-lint` 均为 0 错误／警告）。尚未在真实启动桌面窗口中手动点击复测。
@@ -60,6 +62,7 @@
 
 ## 工程待办
 
+- 两项 RDS 窄窗原生测试通过，但 `RDSInsightsPresentationTests.swift` 在窗口展示时重复报告负宽度警告，需定位几何计算并核对实际窗口。
 - 将同步配置读取移离主线程，并提供加载／取消状态，避免首次权限授权期间窗口等待；云占位保护当前仅为元数据预检，路径中间目录及元数据变化边界仍需评估，不保证所有文件系统 I/O 均不等待。
 - Swift Charts 的 `AxisValueLabel anchor` 警告待定位；离线图表可读不代表根因已修复，需结合真实窗口及 macOS 13 验证。
 - 补充 S3 Bucket 详情的细粒度 AWS 错误模拟测试，并测量大目录分页首屏等待和多次追加后的内存占用。
@@ -82,6 +85,7 @@
 
 ## 最近完成
 
+- 2026-12-13 00:55  主窗口整合快速跳转、身份、区域和主题切换，服务与工作区入口移入列表上方菜单。EC2 更新状态与收藏筛选、详情快捷操作、四项摘要和安全规则优先布局，跳转时清除冲突筛选。同步双语说明与原生截图。
 - 2026-11-28 15:43：完成 `DESIGN.md` 同步与桌面端 A+B 样式优化：在 `WorkspaceLayout` 登记悬停（`0.05`）、选中（`0.18`）与非 EC2 卡片表面 token 并为侧栏服务行和 EC2 快速筛选补齐 `onHover`；新增共享 `.surfaceCard()`（8 pt 圆角与 1 px 轻描边／高对比度适配）收敛全仓 24 处重复卡片表面（保留 EC2 摘要与 SNS 节点专属规则）；将 `NoticeBanner` 正文提至 `.callout`，收拢 `ResourceRelationshipsView` 重复导航提示至按钮 `.help`；将 18 个资源列表次行从 `.caption` 提至语义 `.subheadline`，并抽出轻量共享 `ResourceDetailHeader` 统一非 EC2 服务详情顶栏层级与留白。
 - 2026-11-25 00:44：补齐现有功能的三项运维工作流增强：一是在全部 15 个已接入服务（含 EC2、CloudWatch 日志组及 S3 Bucket／前缀／对象）新增按 `aws`／`aws-cn`／`aws-us-gov` 分区构建且零额外 API 调用的「在 AWS 控制台打开」深链入口；二是新增全局 `Cmd+K` 快速跳转面板与侧栏入口，仅基于当前已验证 Profile 的已加载资源、同作用域收藏与最近访问、服务／工作区，以及 AWS 资源 ID／IPv4／ARN 推断跳转，严格遵循零后台隐式查询与多 Profile 作用域校验；三是为 CloudWatch 日志与 Lambda 日志接入共用的 `LogEventCardView`（有界 128 KiB JSON 格式化切换与本地／FilterPattern 关键词高亮），并在 `PermissionDiagnostic`／`UserFacingError`／`NoticeBanner` 中实现剥离 ARN 与账号信息的显式 `service:Action` 提取及一键复制最小 IAM Policy JSON 片段。
 - 2026-11-20 14:06：落实 Codex 复核反馈并完成基于最新 `main` 的 0.4.3（28）匿名通用发布包重构：收窄 `privacy_scan.py` 至 Mach-O 纯指令节与 `CodeDirectory` 页哈希区、修复 `build-universal.sh` 合包前分片 `strip -S` 与运行库许可采集顺序、改为拒绝覆盖既有 `--output-dir` 并原子移入已校验产物、补齐 `anonymous_release_check.py` 逐切片签名与许可哈希／ZIP 归档头／未签名 DMG 核验并统一双语文档口径。

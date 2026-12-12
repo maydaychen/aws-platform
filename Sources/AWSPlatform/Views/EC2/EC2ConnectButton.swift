@@ -17,8 +17,14 @@ struct EC2ConnectButton: View {
     var body: some View {
         Button(action: connect) {
             Label(L10n.text("Connect", locale: locale), systemImage: "terminal")
+                .font(.system(size: 14, weight: .semibold))
+                .padding(.horizontal, 21)
+                .frame(minHeight: WorkspaceLayout.actionSize)
+                .foregroundColor(WorkspaceTheme.onPress)
+                .background(WorkspaceTheme.press, in: RoundedRectangle(cornerRadius: WorkspaceLayout.actionRadius))
+                .contentShape(Rectangle())
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.plain)
         .disabled(request == nil)
         .help(L10n.text(request != nil ? "Open an SSM session in your default terminal" :
             (instance.state != "running" ? EC2SSMConnectionError.notRunning.rawValue : EC2SSMConnectionError.invalidScope.rawValue), locale: locale))

@@ -1974,3 +1974,28 @@
 "Services & Workspace" = "服务与工作区";
 "Switch to %@ and search %@" = "切换到 %1$@ 并筛选 %2$@";
 "Workspace" = "工作区";
+
+// Workspace and EC2
+"All protocols" = "全部协议";
+"Choose an SSO session or Other profiles to continue." = "请选择 SSO 会话或「其他 Profile」。";
+"Clear filters" = "清空筛选";
+"Configuration error" = "配置读取失败";
+"Manage profiles" = "管理 Profile";
+"Mist Silver" = "雾银白";
+"Name, ID or IP" = "名称、ID 或 IP";
+"Network and security" = "网络与安全";
+"Security group details" = "安全组详情";
+"Select profile source" = "选择 Profile 来源";
+"Show all instances" = "显示全部实例";
+"Show favorite instances only" = "只看收藏的实例";
+"Shutting down" = "正在终止";
+"Space Blue" = "深空蓝";
+"Stopping" = "停止中";
+"Switch service or workspace" = "切换服务或工作区";
+"Switch to Mist Silver" = "切换到雾银白";
+"Switch to Space Blue" = "切换到深空蓝";
+"System configuration" = "系统配置";
+"Terminated" = "已终止";
+"Theme" = "主题";
+"Choose Other profiles to continue." = "请选择「其他 Profile」。";
+"Services and workspaces" = "服务与工作区";

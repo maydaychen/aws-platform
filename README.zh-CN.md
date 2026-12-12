@@ -42,23 +42,25 @@ macOS 原生 AWS 资源与费用浏览工具，支持用户主动发起 S3 文�
 - **AWS 控制台深链跳转** - 在详情页直接打开当前已验证分区（`aws`、`aws-cn`、`aws-us-gov`）对应的 AWS 控制台资源页，覆盖全部 15 个服务及 S3 前缀／对象、CloudWatch 日志组，不触发额外 AWS API 查询
 - **快速跳转（`Cmd+K`）** - 搜索当前 Profile 已加载资源、同作用域收藏与最近访问、服务及工作区，或粘贴 AWS 资源 ID、IPv4 地址或 ARN 直接切换服务并过滤，不触发后台隐式查询
 - **日志可读性与权限诊断** - 在 CloudWatch 日志与 Lambda 日志中提供有界 JSON 格式化切换与过滤关键词高亮；当错误提示包含明确的 `service:Action` 权限动作时，在提示条提供最小 IAM Policy JSON 片段复制按钮
-- **原生桌面布局** - 顶部 Session／Profile／区域分组填满窗口宽度，次行显示已验证身份，空间不足时区域组换行；EC2 使用直接状态筛选、Connect 主操作及宽屏两列／窄屏单列摘要，保留原生工作区／服务侧栏与系统深浅色
+- **双栏工作台** - 从列表标题切换服务，左侧浏览资源，右侧查看详情。顶栏提供快速跳转、Profile、区域和深空蓝／雾银白主题切换。
 
 应用不提供资源创建、修改、删除或 Lambda 调用能力。
 
 只读查询仍可能产生 AWS 费用。[AWS 查询费用说明](docs/aws-query-costs.md) 区分 CloudWatch 指标、S3 LIST、CodeCommit 访问，以及普通日志读取与 Logs Insights 的计费边界。
 
-以下是使用模拟资源渲染的应用组件示例：
+以下是使用模拟 Profile 和资源渲染的原生界面。
 
-![浅色 EC2 概览](docs/ui-overview-light.png)
+![深空蓝 EC2 工作台](docs/ui-overview-dark.png)
+
+![雾银白 EC2 工作台](docs/ui-overview-light.png)
 
 ![深色 Lambda 代码页](docs/ui-code-dark.png)
 
-以下顶部栏预览使用模拟 Profile，分别展示宽窗口与窄窗口布局：
+在顶栏点击 Profile 可选择 SSO 会话、登录、搜索 Profile、清空选择或重试验证。点击地球图标选择区域。
 
-![填满宽度的 Session／Profile 栏](docs/ui-profile-header-wide-dark.png)
+![宽窗口查询栏](docs/ui-profile-header-wide-dark.png)
 
-![窄窗口中区域组自动换行](docs/ui-profile-header-narrow-dark.png)
+![窄窗口查询栏](docs/ui-profile-header-narrow-dark.png)
 
 ## 技术栈
 
@@ -145,11 +147,13 @@ open Package.swift
 
 `Cmd+W` 关闭当前窗口，应用继续运行。全部窗口关闭后，点击 Dock 图标或重新打开应用可恢复窗口；通过「文件 → 新建窗口」（`Cmd+N`）可另开资源窗口。
 
-### 界面语言
+### 工作区、主题与语言
 
-侧栏底部显示当前运行应用的版本号和构建号，与设置页读取相同的应用包信息。
+点击资源列表上方的网格图标或当前服务名，打开服务菜单。可在这里切换工作区、打开设置、查看当前版本号和构建号。费用与 Health 页面、尚未选择 Profile 时也能从左上方打开菜单。
 
-点击侧栏底部的「设置」，或按 `Cmd+,`，选择「跟随系统」「简体中文」或「English」。语言偏好保存在本机，立即应用于所有已打开的应用窗口；不支持的系统语言回退为英文。
+默认外观跟随系统。顶栏的太阳或月亮按钮可切换深空蓝与雾银白，选择保存在本机。可在「设置」的「主题」中恢复跟随系统。
+
+点击服务菜单底部的「设置」，或按 `Cmd+,`，选择「跟随系统」「简体中文」或「English」。语言偏好保存在本机，立即应用于所有已打开的应用窗口；不支持的系统语言回退为英文。
 
 切换语言会保留当前 Session、Profile、Region、筛选条件、资源选择和已加载结果，不会登录、验证凭据或发送 AWS 请求。服务名、资源名称、ID、ARN、AWS 标签、日志和事件说明保留原文。macOS 原生菜单使用系统语言。
 
@@ -157,9 +161,9 @@ open Package.swift
 
 ### EC2 列表与概览
 
-列表按名称、实例 ID、私有 IP 和运行状态分层。可直接点击全部、运行中、已停止，或从菜单选择其他实际返回状态；数量基于当前已加载列表。机型保留在详情中并仍可搜索，不在列表重复显示。基础列表先显示，再补充 AMI 名称。实例状态检查查询、图标和筛选已移除，运行状态与 SSM 身份验证保持独立。
+实例行显示名称、私有 IP 和状态标记，悬停可查看完整 ID 和状态。按 `Cmd+F` 搜索名称、机型、ID 或 IP，点击列表标题旁的星标只看当前 Profile、账号和区域收藏的实例。可直接选择全部、运行中或已停止，其他状态在菜单中选择。状态计数只使用已加载的数据。基础列表先显示，再补充 AMI 名称。
 
-概览按身份与系统、网络与地址、CPU 与访问、存储与安全分组；详情宽度达到 680 pt 时使用两列，较窄时为单列。存储／安全摘要仅消费已读取分区，区分未读、加载中、失败和空结果，入口打开原有详情页签，不预读这些分区或指标；其余基础字段保留在「更多配置」中，展开不追加查询。Connect 为主操作，复制、收藏和资源关系为次操作。
+概览先显示实例类型、架构和私有／公有 IP，再展示系统配置、网络与安全。窄窗自动切为单列。「更多配置」包含 CPU、存储等字段，展开不追加查询。点击「查看规则」进入安全页。实例 ID 旁可复制，标题右侧可连接、收藏、查看关联或打开 AWS 控制台。
 
 ### EC2 与 Lambda 详情加载
 
@@ -169,7 +173,7 @@ EC2／Lambda 基础清单刷新失败时保留此前加载的行、选中项及�
 
 ### EC2 CPU 积分模式
 
-T 系列实例概览的「CPU 与访问」区域显示当前 `Standard`／`Unlimited` CPU 积分模式，需要当前 Profile／Region 的 `ec2:DescribeInstanceCreditSpecifications` 读取权限。权限不足、读取失败与响应缺失／未知模式分别提示；其他实例系列不查询或展示该字段。应用只读取模式。参考 [AWS API 文档](https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_DescribeInstanceCreditSpecifications.html)。
+T 系列实例概览中「更多配置」下的「CPU 与访问」区域显示当前 `Standard`／`Unlimited` CPU 积分模式，需要当前 Profile／Region 的 `ec2:DescribeInstanceCreditSpecifications` 读取权限。权限不足、读取失败与响应缺失／未知模式分别提示；其他实例系列不查询或展示该字段。应用只读取模式。参考 [AWS API 文档](https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_DescribeInstanceCreditSpecifications.html)。
 
 ### EC2 SSM 连接
 
@@ -181,7 +185,7 @@ AWS CLI v2 需位于 `/opt/homebrew/bin`、`/usr/local/bin` 或 `/usr/bin`；[Se
 
 ### EC2 导航、EBS 卷与快照
 
-EC2 侧栏分组包含「实例」「Auto Scaling」「EBS 卷」「快照」「负载均衡器」「目标组」和「安全组」，在本机保存展开偏好。收起分组保留当前页面，并在 EC2 下显示当前子页面名称；从收藏、最近访问或关联资源进入时展开对应入口。现有 EC2 收藏与启动服务偏好的原始标识保持不变。
+服务菜单中的 EC2 分组包含「实例」「Auto Scaling」「EBS 卷」「快照」「负载均衡器」「目标组」和「安全组」，在本机保存展开偏好。收起分组保留当前页面，并在 EC2 下显示当前子页面名称；从收藏、最近访问或关联资源进入时展开对应入口。现有 EC2 收藏与启动服务偏好的原始标识保持不变。
 
 手动选择并验证 Profile 后，EBS 页面读取该 Profile 当前 Region 的资源。卷列表包含已挂载与未挂载的卷；详情显示 API 返回的容量、类型、状态、加密、KMS Key、来源快照、挂载信息和标签。快照请求固定使用 `OwnerIds=self`，只显示当前账号拥有的快照，包含归档快照；详情展示来源卷、进度、存储层级、描述和标签，不包含共享或公共快照。两个列表均支持完整分页、本地搜索与状态筛选、手动刷新／取消、收藏和最近访问。切换范围清空旧数据，刷新失败时保留的历史列表会明确标记为可能过时。
 
@@ -189,7 +193,7 @@ EC2 侧栏分组包含「实例」「Auto Scaling」「EBS 卷」「快照」「
 
 ### CodeCommit 查询
 
-手动选择并验证 Profile、选择 Region 后，打开侧栏的 CodeCommit。仓库列表完整读取分页，支持按名称／ID 本地搜索、刷新和取消。选择仓库后，元数据和分支独立加载，某一部分权限不足时仍可查看另一部分。只有元数据返回默认分支且该分支存在于列表中时才自动选中；空仓库不会触发提交查询。
+手动选择并验证 Profile、选择 Region 后，打开服务菜单的 CodeCommit。仓库列表完整读取分页，支持按名称／ID 本地搜索、刷新和取消。选择仓库后，元数据和分支独立加载，某一部分权限不足时仍可查看另一部分。只有元数据返回默认分支且该分支存在于列表中时才自动选中；空仓库不会触发提交查询。
 
 概览包含仓库元数据、克隆地址，以及所选分支最近查询的头提交 SHA、说明、作者、提交者、原始 Git 时间戳和父提交 SHA。手动刷新分支头可检查更新。仓库支持收藏和最近访问，使用已验证 Profile／账号／Region 内的仓库 UUID 定位。
 
@@ -199,7 +203,7 @@ EC2 侧栏分组包含「实例」「Auto Scaling」「EBS 卷」「快照」「
 
 ### RDS 查询
 
-手动选择并验证 Profile、选择 Region 后，打开侧栏的 RDS。数据库实例和集群独立完整分页加载，一类查询失败时仍可查看另一类结果；可按标识符、ARN、引擎和端点本地搜索，或按资源类型筛选。选择数据库后查看返回的元数据；刷新重新加载两类列表，取消保留已经完成的结果。切换范围时清空旧数据并丢弃迟到响应。实例和集群支持按 ARN 收藏和最近访问。
+手动选择并验证 Profile、选择 Region 后，打开服务菜单的 RDS。数据库实例和集群独立完整分页加载，一类查询失败时仍可查看另一类结果；可按标识符、ARN、引擎和端点本地搜索，或按资源类型筛选。选择数据库后查看返回的元数据；刷新重新加载两类列表，取消保留已经完成的结果。切换范围时清空旧数据并丢弃迟到响应。实例和集群支持按 ARN 收藏和最近访问。
 
 概览使用 `rds:DescribeDBInstances` 和 `rds:DescribeDBClusters` 及其返回的标签，排除共享集群、Neptune 和 DocumentDB。详情包含接口返回的引擎／版本／状态、实例规格、端点／端口、可用区、子网组／安全组、存储／加密、备份保留、删除保护、集群成员及 Serverless v2 容量。实例响应可含 VPC／子网 ID；集群只返回子网组名称，不包含 VPC／子网明细。缺失字段保持未知，不能仅根据 `engineMode=provisioned` 排除 Serverless v2。
 
@@ -249,7 +253,7 @@ Bucket 列表完整读取当前账号的所有分页，支持已提高 Bucket �
 
 ### 资源收藏
 
-在资源详情顶部点击 `Add Favorite` 收藏，再次点击 `Remove Favorite` 取消。侧栏 `Favorites`（快捷键 `Cmd+Shift+F`）集中展示收藏，可按资源名称、ID、服务、Profile、账号或 Region 搜索；点击条目打开资源，点击星标或使用右键菜单移除收藏。
+点击资源详情顶部的星标可收藏或取消收藏。服务菜单 `Favorites`（快捷键 `Cmd+Shift+F`）集中展示收藏，可按资源名称、ID、服务、Profile、账号或 Region 搜索；点击条目打开资源，点击星标或使用右键菜单移除收藏。
 
 支持 EC2 实例、Auto Scaling 组、EBS 卷与快照、Lambda 函数、S3 Bucket、CloudWatch 告警、SNS Topic、CodeCommit 仓库、RDS 实例／集群、Route 53 Hosted Zone、负载均衡器、Target Group 和安全组。RDS 与 Auto Scaling 使用 ARN，CodeCommit 使用仓库 UUID 定位。日志组、对象版本、仓库文件／提交／合并请求、RDS 快照不单独保存为收藏目标。
 
@@ -261,7 +265,7 @@ Route 53 Hosted Zone 使用固定的 `global` 范围和规范化 Zone ID；重�
 
 ### 最近访问
 
-选择并验证 Profile 后，打开侧栏 `Recent`（`Cmd+Shift+R`），按最近访问时间查看该 Profile 当前账号在各浏览 Region 的资源历史。每个 Profile／账号最多保留 50 条记录，资源类型与收藏相同，包括 EBS 卷／快照、CodeCommit 仓库、RDS 实例／集群和 Auto Scaling 组；按服务、资源 ID 和保存的 Region（Route 53 为 `global`）去重。再次访问会置顶并更新名称、访问时间。只有实际显示详情的资源才记入历史，包括服务页当前可见的默认首项；后台加载但未展示的选择、S3 对象、日志组、单条 DNS 记录、监听器和规则不记录。
+选择并验证 Profile 后，打开服务菜单 `Recent`（`Cmd+Shift+R`），按最近访问时间查看该 Profile 当前账号在各浏览 Region 的资源历史。每个 Profile／账号最多保留 50 条记录，资源类型与收藏相同，包括 EBS 卷／快照、CodeCommit 仓库、RDS 实例／集群和 Auto Scaling 组；按服务、资源 ID 和保存的 Region（Route 53 为 `global`）去重。再次访问会置顶并更新名称、访问时间。只有实际显示详情的资源才记入历史，包括服务页当前可见的默认首项；后台加载但未展示的选择、S3 对象、日志组、单条 DNS 记录、监听器和规则不记录。
 
 支持按名称、资源 ID、服务、Profile、账号或 Region 搜索。点击条目沿用收藏导航，重新核验账号并定位资源；区域型资源恢复保存的 Region，Route 53 保留当前资源 Region。不自动选择其他 Profile，也不增加收藏。资源不存在、账号变化或权限不足会提示并保留记录；可删除单条，或确认 `Clear history` 后仅清空当前 Profile／账号的历史。
 
@@ -275,7 +279,7 @@ Route 53 Hosted Zone 使用固定的 `global` 范围和规范化 Zone ID；重�
 
 ### 安全组与资源关联
 
-EC2 实例的安全页将已读取安全组的入站、出站规则分别汇总为两张表，各自显示规则总数。每行保留协议、端口、来源或目标、所属 SG 名称与 ID，以及描述；不同安全组中的相同规则分别保留。安全组元数据仍在表格上方，窄详情可水平滚动查看完整列。
+EC2 安全页首先显示入站与出站规则及各自总数。窄窗按行展示协议、端口、来源或目标，第二行展示所属安全组名称、ID 和描述。宽窗使用表格。不同安全组的相同规则分别保留，底部可展开安全组详情。
 
 打开 `Security Groups`，按安全组 ID、名称、VPC、所属账号、标签或规则内容搜索，并按 VPC 筛选。选中后查看元数据、标签和入站／出站规则，包含协议、端口或 ICMP 类型／代码、CIDR、Prefix List 和安全组引用。列表完整分页，支持刷新／取消，刷新失败时标记保留数据可能过期。查询使用当前 Profile 和 Region，可见共享组的所属账号单独展示；支持收藏及最近访问。
 
@@ -299,7 +303,7 @@ Route 53 关联需明确选择 LB 查询 Region。直接 Alias 同时匹配 LB D
 
 ### Load Balancers 与 Target Groups
 
-选择并验证 Profile 和 Region 后，打开侧栏 `Load Balancers` 或 `Target Groups`，查看该账号、该 Region 的 ELBv2 资源，覆盖 Application、Network 和 Gateway Load Balancer。列表支持本地搜索和类型筛选，手动选择资源后加载详情；未选 Profile 时不查询。负载均衡器和目标组按 ARN 与 Region 接入收藏及最近访问。
+选择并验证 Profile 和 Region 后，打开服务菜单 `Load Balancers` 或 `Target Groups`，查看该账号、该 Region 的 ELBv2 资源，覆盖 Application、Network 和 Gateway Load Balancer。列表支持本地搜索和类型筛选，手动选择资源后加载详情；未选 Profile 时不查询。负载均衡器和目标组按 ARN 与 Region 接入收藏及最近访问。
 
 负载均衡器显示 DNS 名、scheme、状态、网络配置、监听器和关联目标组。监听器显示协议、端口、TLS 配置与默认动作；选择 ALB 监听器后读取规则优先级、条件、变换和按顺序执行的动作。Forward 展示所有加权目标组，重定向、固定响应和认证动作分别呈现。认证密钥和额外认证参数不进入应用模型。这些关联表示配置关系，不是实际流量轨迹。
 
@@ -321,7 +325,7 @@ EC2 详情的 `Target Groups` 页签提供手动查询：列出当前 Region 的
 
 ### Route 53
 
-选择并验证 Profile 后，打开侧栏 `Route 53`，查看当前账号的公有和私有 Hosted Zones。Route 53 在该 Profile 所属 AWS 分区内是全局服务，此页隐藏资源 Region 选择器，在其他页面切换资源 Region 不会重查数据；商业区、中国区和 GovCloud 使用 SDK 对应端点。未选择 Profile 时不查询、不显示资源。
+选择并验证 Profile 后，打开服务菜单 `Route 53`，查看当前账号的公有和私有 Hosted Zones。Route 53 在该 Profile 所属 AWS 分区内是全局服务，此页隐藏资源 Region 选择器，在其他页面切换资源 Region 不会重查数据；商业区、中国区和 GovCloud 使用 SDK 对应端点。未选择 Profile 时不查询、不显示资源。
 
 按 Zone 名称或 ID 搜索、按公有／私有筛选，选中后查看 `Overview`、`Records` 和 `Tags`。Overview 显示 Zone ID、备注、记录数量、调用者引用、公有 Zone 的委派 NS，以及私有 Zone 返回的 VPC 关联。NS 和 VPC 信息表示 AWS 配置，不是实际 DNS 测试或 VPC 资源清单。托管区元数据、记录与标签独立加载，某一项失败不影响其他内容。
 
@@ -339,7 +343,7 @@ EC2 详情的 `Target Groups` 页签提供手动查询：列出当前 Region 的
 
 ### 费用面板
 
-手动选择并验证 Profile 后，打开侧栏 `Costs`（`Cmd+Shift+B`）首次加载费用。面板提供本月累计、上月整月费用、选定期间的日趋势和按服务明细；使用 `UnblendedCost`，保留 AWS 返回的币种、负数退款及 `Estimated` 状态。无数据与实际零费用分别展示。
+手动选择并验证 Profile 后，打开服务菜单 `Costs`（`Cmd+Shift+B`）首次加载费用。面板提供本月累计、上月整月费用、选定期间的日趋势和按服务明细；使用 `UnblendedCost`，保留 AWS 返回的币种、负数退款及 `Estimated` 状态。无数据与实际零费用分别展示。
 
 每个费用请求都限定为当前 Profile 经 STS 验证的账号，包含 `LINKED_ACCOUNT` 筛选；管理账号也只展示自身账号费用，不自动汇总组织成员。Profile 的角色仍需具备账单访问权限。未选择 Profile 不查询；切换 Profile、session、重新登录或重试连接会清空费用缓存。
 
@@ -357,7 +361,7 @@ EC2 详情的 `Target Groups` 页签提供手动查询：列出当前 Region 的
 
 ### AWS Health 事件
 
-手动选择并验证 Profile 后，打开侧栏 `Health`，默认「当前账号」，加载该账号所有区域的专属事件，包括尚未开始的计划变更。手动切换「整个组织」后，通过同一 Profile 的权限查询组织事件。公共事件会被过滤；未选 Profile 时不查询。此页隐藏资源 Region 选择器，在其他页面切换资源 Region 不会重查 Health；商业区、中国区和 GovCloud 使用各自的 Health 端点。
+手动选择并验证 Profile 后，打开服务菜单 `Health`，默认「当前账号」，加载该账号所有区域的专属事件，包括尚未开始的计划变更。手动切换「整个组织」后，通过同一 Profile 的权限查询组织事件。公共事件会被过滤；未选 Profile 时不查询。此页隐藏资源 Region 选择器，在其他页面切换资源 Region 不会重查 Health；商业区、中国区和 GovCloud 使用各自的 Health 端点。
 
 组织模式需要管理账号或委派管理员角色、启用全部功能的组织、已启用的 AWS Health 组织视图，以及符合 API 要求的 Support 计划。应用仅执行读取，不自动启用组织访问或修改 Support 计划；组织事件最多保留 90 天。参考 [组织视图前提](https://docs.aws.amazon.com/health/latest/ug/aggregate-events.html) 和 [组织事件接口](https://docs.aws.amazon.com/health/latest/APIReference/API_DescribeEventsForOrganization.html)。
 
@@ -379,7 +383,7 @@ AWS Health API 要求账号具备符合条件的 AWS Support 计划；不满足�
 
 ### CloudWatch Alarms
 
-手动选择 Profile 和 Region 后，打开侧栏「CloudWatch → 告警」查看当前账号、当前区域的 Metric Alarm 与 Composite Alarm。首次进入加载列表，支持名称／ARN／指标搜索、状态和类型筛选、手动刷新与取消。返回同一已加载页面不会重复请求，不进行定时轮询；未选 Profile 不查询，切换 Profile、Region 或 session 会清空旧列表和详情。
+手动选择 Profile 和 Region 后，打开服务菜单「CloudWatch → 告警」查看当前账号、当前区域的 Metric Alarm 与 Composite Alarm。首次进入加载列表，支持名称／ARN／指标搜索、状态和类型筛选、手动刷新与取消。返回同一已加载页面不会重复请求，不进行定时轮询；未选 Profile 不查询，切换 Profile、Region 或 session 会清空旧列表和详情。
 
 列表不会自动选中第一个告警。选择告警后可查看：
 
@@ -408,7 +412,7 @@ AWS Health API 要求账号具备符合条件的 AWS Support 计划；不满足�
 
 ### SNS Topics
 
-手动选择并验证 Profile 后，打开侧栏 `SNS` 查看当前账号、当前 Region 的 Topic。支持名称／ARN 搜索、Standard／FIFO 筛选、手动刷新与取消；首次进入才加载列表，不定时轮询，也不自动选中第一项。未选 Profile 不查询，切换 Profile、Region 或 session 会清空旧数据。可将 Topic 加入本地收藏，按 ARN 定位，沿用手动选择 Profile 和账号校验规则。
+手动选择并验证 Profile 后，打开服务菜单 `SNS` 查看当前账号、当前 Region 的 Topic。支持名称／ARN 搜索、Standard／FIFO 筛选、手动刷新与取消；首次进入才加载列表，不定时轮询，也不自动选中第一项。未选 Profile 不查询，切换 Profile、Region 或 session 会清空旧数据。可将 Topic 加入本地收藏，按 ARN 定位，沿用手动选择 Profile 和账号校验规则。
 
 选择 Topic 后，属性、标签和订阅分别加载，某一项失败只影响对应区域：
 
@@ -474,7 +478,7 @@ Lambda 的 `Logs` 页在函数配置加载成功后可用。选择时间范围�
 
 新凭据和刷新后的凭据在发起服务查询前，会使用同一份凭据通过 STS 核对身份。同一账号和主体的正常续期可以继续使用；账号或角色发生变化时，清空工作区数据并停止待处理任务。请点击 `Retry Connection` 显式重新验证当前 Profile。
 
-1. 在 `SSO Session` 中选择已配置的 session，点击 `SSO Login`。应用后台调用本机 `aws sso login --sso-session <name>`，由 AWS CLI 打开默认浏览器完成授权；不会打开终端窗口，也不需要预先选择 Profile。
+1. 点击顶栏的 Profile，在来源菜单中选择已配置的 session，点击 `SSO Login`。应用后台调用本机 `aws sso login --sso-session <name>`，由 AWS CLI 打开默认浏览器完成授权；不会打开终端窗口，也不需要预先选择 Profile。
 2. 登录成功后，Profile 保持 `Select profile`，资源列表与详情保持空白，不发送账号身份验证或资源查询请求。
 3. 手动选择关联该 session 的 Profile 后，应用才验证身份并加载该 Profile 对应账号、角色和 Region 的资源。切换 session、重新登录或在 Profile 弹框中点击 `Clear profile selection`，都会清空当前选择和资源展示。
 
@@ -484,7 +488,7 @@ Lambda 的 `Logs` 页在函数配置加载成功后可用。选择时间范围�
 
 普通凭据和未使用 `sso_session` 的旧式 SSO Profile 位于 `Other profiles`，仍需手动选择。旧式 SSO 使用终端命令 `aws sso login --profile <name>` 登录，再选择该 Profile 或点击 `Retry Connection`。网络、权限或配置错误显示为连接失败，不会一律标记为未登录。
 
-等待期间可点击 `Cancel Login`；切换 session 或关闭视图也会取消本次等待，Profile 和 Region 在登录期间不可修改。登录最长等待 5 分钟，取消和超时会终止本次启动的 CLI 子进程，不关闭浏览器，也不执行登出或删除已有会话。取消不能撤销浏览器中已经完成的授权。
+等待期间可点击 `Cancel Login`；切换 session 或关闭主窗口也会取消本次等待，Profile 和 Region 在登录期间不可修改。登录最长等待 5 分钟，取消和超时会终止本次启动的 CLI 子进程，不关闭浏览器，也不执行登出或删除已有会话。取消不能撤销浏览器中已经完成的授权。
 
 CLI 必须位于 `/opt/homebrew/bin/aws`、`/usr/local/bin/aws` 或 `/usr/bin/aws`。未安装时应用会给出提示；若浏览器未打开，可取消后在终端登录，再手动选择 Profile。登录和读取凭据使用相同配置路径；登录子进程不继承 `AWS_PROFILE`、`AWS_DEFAULT_PROFILE`，避免终端的预选账号干扰 session 登录。应用不显示、记录或保存登录命令的原始输出，登录缓存由 AWS CLI 管理。
 

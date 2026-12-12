@@ -129,9 +129,7 @@ extension ContentView {
 
         switch service {
         case .ec2:
-            if let item = ec2VM.instances.first(where: { $0.instanceId == resourceID }) {
-                ec2VM.selectedInstance = item
-            }
+            ec2VM.revealLoadedInstance(id: resourceID)
         case .autoScaling:
             if let group = autoScalingVM.groups.first(where: { $0.arn == resourceID }) {
                 autoScalingVM.selectedGroup = group
@@ -202,8 +200,7 @@ extension ContentView {
 
         switch service {
         case .ec2:
-            ec2VM.stateFilter = "All"
-            ec2VM.searchText = query
+            ec2VM.resetFilters(search: query)
         case .autoScaling:
             autoScalingVM.searchText = query
         case .ebsVolumes:

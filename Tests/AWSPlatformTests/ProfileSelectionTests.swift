@@ -5,6 +5,29 @@ import XCTest
 final class ProfileSelectionTests: XCTestCase {
     private let accountID = "111122223333"
 
+    func testSelectionPromptExplainsAvailableSourcesWithoutSelectingOne() throws {
+        let (defaults, suite) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let vm = ProfileViewModel(defaults: defaults)
+        let ordinary = makeProfile("ordinary")
+        let session = AWSSOSession(name: "company")
+        let sso = makeProfile("production", session: "company")
+
+        vm.loadProfiles([], sessions: [])
+        XCTAssertTrue(vm.selectionPrompt.contains("No profiles are configured"))
+        vm.loadProfiles([ordinary], sessions: [])
+        XCTAssertEqual(vm.selectionPrompt, "Choose Other profiles to continue.")
+        vm.loadProfiles([sso], sessions: [session])
+        XCTAssertEqual(vm.selectionPrompt, "Select an SSO session to sign in, then choose a profile.")
+        vm.loadProfiles([ordinary, sso], sessions: [session])
+        XCTAssertEqual(vm.selectionPrompt, "Choose an SSO session or Other profiles to continue.")
+        XCTAssertNil(vm.profileSource)
+        vm.selectSource(.other)
+        XCTAssertEqual(vm.selectionPrompt, "Select a profile to load resources. No account is selected automatically.")
+        XCTAssertNil(vm.selectedProfileID)
+        XCTAssertEqual(vm.profileStatus, .idle)
+    }
+
     func testObsoleteAccountNameCacheIsRemovedWithoutChangingOtherPreferences() throws {
         let (defaults, suite) = try makeDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }

@@ -39,82 +39,121 @@ struct EC2DetailHeaderView: View {
     }
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: WorkspaceLayout.detailActionSpacing) {
-                identity.fixedSize(horizontal: true, vertical: false)
-                Spacer(minLength: 0)
-                actions
-            }
-            VStack(alignment: .leading, spacing: WorkspaceLayout.detailActionSpacing) {
-                identity
-                actions.frame(maxWidth: .infinity, alignment: .trailing)
+        VStack(alignment: .leading, spacing: WorkspaceLayout.detailActionSpacing) {
+            status
+            ViewThatFits(in: .horizontal) {
+                VStack(alignment: .leading, spacing: WorkspaceLayout.detailActionSpacing) {
+                    HStack(spacing: WorkspaceLayout.contextGroupSpacing) {
+                        title.font(.system(size: 36, weight: .semibold))
+                            .fixedSize(horizontal: true, vertical: false)
+                        Spacer(minLength: 0)
+                        actions
+                    }
+                    identifier
+                }
+                VStack(alignment: .leading, spacing: WorkspaceLayout.detailActionSpacing) {
+                    title.font(.title.weight(.semibold))
+                    identifier
+                    actions.frame(maxWidth: .infinity, alignment: .trailing)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var identity: some View {
-        VStack(alignment: .leading, spacing: WorkspaceLayout.detailTitleSpacing) {
-            Text(instance.name).font(.title2.weight(.semibold))
-                .textSelection(.enabled).help(instance.name)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(instance.instanceId).font(.caption.monospaced()).foregroundColor(.secondary)
-                .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-            Label(instance.state, systemImage: "circle.fill")
-                .font(.caption).foregroundColor(stateColor)
-                .symbolRenderingMode(.monochrome)
+    private var status: some View {
+        let color = Self.statusColor(for: instance.state)
+        return HStack(spacing: WorkspaceLayout.detailActionSpacing) {
+            Circle().fill(color).frame(width: 7, height: 7)
+                .background(Circle().fill(color.opacity(0.1)).padding(-4))
+                .accessibilityHidden(true)
+            Text(Self.stateTitle(for: instance.state, locale: locale))
+                .foregroundColor(instance.state == "running" ? color : WorkspaceTheme.muted)
+                .fontWeight(.medium)
+            if let zone = instance.availabilityZone, !zone.isEmpty {
+                Text("·").accessibilityHidden(true)
+                Text(zone).textSelection(.enabled)
+            }
         }
+        .font(.body)
+        .foregroundColor(WorkspaceTheme.muted)
+    }
+
+    private var title: some View {
+        Text(instance.name)
+            .foregroundColor(WorkspaceTheme.ink)
+            .textSelection(.enabled)
+            .help(instance.name)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var identifier: some View {
+        HStack(spacing: WorkspaceLayout.detailTitleSpacing) {
+            Text(instance.instanceId).font(.body.monospaced())
+                .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+            ObservedCopyButton(
+                feedback: copyFeedback, value: instance.instanceId, label: "Copy instance ID", bordered: true,
+                feedbackDurationNanoseconds: copyFeedbackDurationNanoseconds, copyAction: copyAction
+            )
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("ec2.copyID")
+        }
+        .foregroundColor(WorkspaceTheme.muted)
     }
 
     private var actions: some View {
-        VStack(alignment: .trailing, spacing: WorkspaceLayout.detailActionSpacing) {
+        HStack(spacing: WorkspaceLayout.detailActionSpacing) {
             EC2ConnectButton(instance: instance, scope: scope, isCurrentSelection: isCurrentSelection)
-            HStack(spacing: WorkspaceLayout.detailActionSpacing) {
-                ObservedCopyButton(
-                    feedback: copyFeedback,
-                    value: instance.instanceId,
-                    label: "Copy instance ID",
-                    bordered: true,
-                    feedbackDurationNanoseconds: copyFeedbackDurationNanoseconds,
-                    copyAction: copyAction
-                )
-                .accessibilityIdentifier("ec2.copyID")
-                if let onToggleFavorite {
-                    Button(action: onToggleFavorite) { Image(systemName: isFavorite ? "star.fill" : "star") }
-                        .disabled(!canToggleFavorite)
-                        .help(L10n.text(isFavorite ? "Remove from Favorites" : "Add to Favorites", locale: locale))
-                        .accessibilityLabel(L10n.text(isFavorite ? "Remove from Favorites" : "Add to Favorites", locale: locale))
-                        .accessibilityIdentifier("ec2.favorite")
+            if let onToggleFavorite {
+                let label = L10n.text(isFavorite ? "Remove from Favorites" : "Add to Favorites", locale: locale)
+                Button(action: onToggleFavorite) {
+                    Image(systemName: isFavorite ? "star.fill" : "star")
+                        .foregroundColor(isFavorite ? WorkspaceTheme.star : WorkspaceTheme.ink)
                 }
-                if let onShowRelationships {
-                    Button(action: onShowRelationships) { Image(systemName: "point.3.connected.trianglepath.dotted") }
-                        .disabled(!isCurrentSelection)
-                        .help(L10n.text("View relationships", locale: locale))
-                        .accessibilityLabel(L10n.text("View relationships", locale: locale))
-                        .accessibilityIdentifier("ec2.relationships")
-                }
-                if let onOpenConsole {
-                    Button(action: onOpenConsole) { Image(systemName: "arrow.up.right.square") }
-                        .disabled(!isCurrentSelection)
-                        .help(L10n.text("Open in AWS Console", locale: locale))
-                        .accessibilityLabel(L10n.text("Open in AWS Console", locale: locale))
-                        .accessibilityIdentifier("ec2.openConsole")
-                }
+                .workspaceIconButton()
+                .disabled(!canToggleFavorite)
+                .help(label)
+                .accessibilityLabel(label)
+                .accessibilityIdentifier("ec2.favorite")
+            }
+            if let onShowRelationships {
+                Button(action: onShowRelationships) { Image(systemName: "point.3.connected.trianglepath.dotted") }
+                    .workspaceIconButton()
+                    .disabled(!isCurrentSelection)
+                    .help(L10n.text("View relationships", locale: locale))
+                    .accessibilityLabel(L10n.text("View relationships", locale: locale))
+                    .accessibilityIdentifier("ec2.relationships")
+            }
+            if let onOpenConsole {
+                Button(action: onOpenConsole) { Image(systemName: "arrow.up.right.square") }
+                    .workspaceIconButton()
+                    .disabled(!isCurrentSelection)
+                    .help(L10n.text("Open in AWS Console", locale: locale))
+                    .accessibilityLabel(L10n.text("Open in AWS Console", locale: locale))
+                    .accessibilityIdentifier("ec2.openConsole")
             }
         }
         .fixedSize()
     }
 
-    private var stateColor: Color {
-        Self.statusColor(for: instance.state)
+    static func stateTitle(for state: String, locale: Locale) -> String {
+        switch state {
+        case "running": return L10n.text("Running", locale: locale)
+        case "stopped": return L10n.text("Stopped", locale: locale)
+        case "pending": return L10n.text("Pending", locale: locale)
+        case "stopping": return L10n.text("Stopping", locale: locale)
+        case "shutting-down": return L10n.text("Shutting down", locale: locale)
+        case "terminated": return L10n.text("Terminated", locale: locale)
+        default: return state
+        }
     }
 
     static func statusColor(for state: String) -> Color {
         switch state {
-        case "running": return .green
+        case "running": return WorkspaceTheme.success
         case "pending", "stopping": return .orange
         case "shutting-down", "terminated": return .red
-        default: return .secondary
+        default: return WorkspaceTheme.sub
         }
     }
 }

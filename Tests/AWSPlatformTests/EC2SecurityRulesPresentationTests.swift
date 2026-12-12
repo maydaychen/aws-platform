@@ -19,13 +19,24 @@ final class EC2SecurityRulesPresentationTests: XCTestCase {
             defer { mounted.window.close() }
             let name = "rules-\(language)-\(scheme == .dark ? "dark" : "light")-\(Int(width))"
             let rendered = try renderedText(in: mounted, language: language, name: name)
-            if language == "zh-Hans" {
-                XCTAssertTrue(rendered.contains { normalized($0.value) == "安全组" && $0.bounds.minY > 0.9 },
-                              "The top security groups heading must use the Chinese translation")
+            let headings = try ["Inbound rules", "Outbound rules"].map { key in
+                let title = normalized(L10n.text(key, locale: locale))
+                return try XCTUnwrap(rendered.first { normalized($0.value).contains(title) }?.bounds.midY,
+                                     "Missing rendered \(key)")
             }
-            for key in ["Inbound rules", "Outbound rules", "Source", "Destination"] {
-                XCTAssertTrue(contains(L10n.text(key, locale: locale), in: rendered), "Missing rendered \(key)")
-            }
+            // The mixed-language table can confuse Vision on the small disclosure title.
+            // Measure its native control instead. Vision measures from the bottom.
+            let arrow = try metadataDisclosure(in: mounted)
+            let center = arrow.convert(arrow.bounds, to: mounted.view).midY / mounted.view.bounds.height
+            let metadataY = mounted.view.isFlipped ? 1 - center : center
+            XCTAssertGreaterThan(headings[0], headings[1])
+            XCTAssertGreaterThan(headings[1], metadataY)
+            let inbound = rendered.filter { $0.bounds.midY < headings[0] && $0.bounds.midY > headings[1] }
+            let outbound = rendered.filter { $0.bounds.midY < headings[1] && $0.bounds.midY > metadataY }
+            XCTAssertTrue(contains(L10n.text("Source", locale: locale), in: inbound))
+            XCTAssertTrue(contains(L10n.text("Destination", locale: locale), in: outbound))
+            XCTAssertTrue(contains(L10n.text("Security group", locale: locale), in: inbound))
+            XCTAssertTrue(contains(L10n.text("Security group", locale: locale), in: outbound))
             XCTAssertTrue(contains(L10n.format("%@ rules", "3", locale: locale), in: rendered))
             XCTAssertTrue(contains(L10n.format("%@ rule", "1", locale: locale), in: rendered))
             XCTAssertFalse(contains(L10n.text("No inbound rules returned.", locale: locale), in: rendered))
@@ -37,22 +48,19 @@ final class EC2SecurityRulesPresentationTests: XCTestCase {
             XCTAssertTrue(text.contains(groups[0].inboundRules[0].source))
             XCTAssertTrue(text.contains(try XCTUnwrap(groups[0].inboundRules[0].description)))
 
+            XCTAssertFalse(text.contains("vpc-offline"), "Metadata should be collapsed initially")
+            for scroll in descendants(mounted.view).compactMap({ $0 as? NSScrollView }) {
+                if let document = scroll.documentView {
+                    XCTAssertLessThanOrEqual(document.frame.width, scroll.contentView.bounds.width + 1,
+                                             "Rules must not require horizontal scrolling")
+                }
+            }
             if width == 480 {
-                let tables = descendants(mounted.view).compactMap { $0 as? NSScrollView }.filter {
-                    guard let document = $0.documentView else { return false }
-                    return document.frame.width > $0.contentView.bounds.width + 100
-                }
-                XCTAssertEqual(tables.count, 2, "Each direction must retain its own horizontal table scroll area")
-                for table in tables {
-                    // Reveal the ownership header completely rather than leaving its first glyph clipped.
-                    table.contentView.scroll(to: NSPoint(x: 380, y: table.contentView.bounds.origin.y))
-                    table.reflectScrolledClipView(table.contentView)
-                    XCTAssertGreaterThan(table.contentView.bounds.origin.x, 0)
-                }
-                let ownership = try renderedText(in: mounted, language: language, name: name + "-ownership-columns")
-                XCTAssertTrue(contains(L10n.text("Security group", locale: locale), in: ownership))
+                XCTAssertTrue(contains("TCP 443", in: rendered))
+                XCTAssertTrue(contains(L10n.text("All protocols", locale: locale), in: rendered))
             } else {
-                XCTAssertTrue(contains(L10n.text("Security group", locale: locale), in: rendered))
+                XCTAssertTrue(contains(L10n.text("Protocol", locale: locale), in: rendered))
+                XCTAssertTrue(contains(L10n.text("Description", locale: locale), in: rendered))
             }
             try writeEvidence("Actual EC2SecurityRulesView: rendered inbound=3/outbound=1 headers and counts; native AX retained both SG IDs, long name, IPv6 source and full description. Width=\(Int(width)) pt.\n",
                               name: name + "-content.txt")
@@ -71,9 +79,18 @@ final class EC2SecurityRulesPresentationTests: XCTestCase {
             defer { mounted.window.close() }
             let name = "empty-rules-\(language)-\(scheme == .dark ? "dark" : "light")"
             let rendered = try renderedText(in: mounted, language: language, name: name)
-            XCTAssertTrue(values(in: mounted.view).contains(group.groupId))
             for key in ["Inbound rules", "Outbound rules", "No inbound rules returned.", "No outbound rules returned."] {
                 XCTAssertTrue(contains(L10n.text(key, locale: locale), in: rendered), "Missing rendered \(key)")
+            }
+            let label = normalized(L10n.text("Security group details", locale: locale))
+            let bounds = try XCTUnwrap(rendered.first { normalized($0.value).contains(label) }?.bounds)
+            let midY = (mounted.view.isFlipped ? 1 - bounds.midY : bounds.midY) * mounted.view.bounds.height
+            let arrow = try metadataDisclosure(in: mounted)
+            XCTAssertEqual(arrow.convert(arrow.bounds, to: mounted.view).midY, midY, accuracy: arrow.bounds.height)
+            try click(arrow.convert(NSPoint(x: arrow.bounds.midX, y: arrow.bounds.midY), to: nil), in: mounted)
+            try await until {
+                let values = self.values(in: mounted.view)
+                return values.contains(group.groupId) && values.contains("vpc-offline")
             }
             try writeEvidence("Both empty directions rendered and exact summary counts are 0. The small 0 glyph is ambiguous to Vision (0/o); the saved native screenshot requires visual count verification. No letter-to-digit substitution is accepted.\n",
                               name: name + "-count-evidence.txt")
@@ -217,7 +234,10 @@ final class EC2SecurityRulesPresentationTests: XCTestCase {
                                   "The actual Retry label must be present in the rendered window")
         let viewPoint = NSPoint(x: bounds.midX * mounted.view.bounds.width,
                                y: (mounted.view.isFlipped ? 1 - bounds.midY : bounds.midY) * mounted.view.bounds.height)
-        let point = mounted.view.convert(viewPoint, to: nil)
+        try click(mounted.view.convert(viewPoint, to: nil), in: mounted)
+    }
+
+    private func click(_ point: NSPoint, in mounted: Mounted) throws {
         let down = try XCTUnwrap(NSEvent.mouseEvent(with: .leftMouseDown, location: point, modifierFlags: [],
             timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: mounted.window.windowNumber,
             context: nil, eventNumber: 1, clickCount: 1, pressure: 1))
@@ -242,6 +262,16 @@ final class EC2SecurityRulesPresentationTests: XCTestCase {
     }
 
     private func descendants(_ view: NSView) -> [NSView] { view.subviews.flatMap { [$0] + descendants($0) } }
+
+    private func metadataDisclosure(in mounted: Mounted) throws -> NSView {
+        // There is only one disclosure in the standalone rules view.
+        try XCTUnwrap(descendants(mounted.view).first { view in
+            guard String(describing: type(of: view)) == "_FocusRingView", !view.isHiddenOrHasHiddenAncestor else { return false }
+            let frame = view.convert(view.bounds, to: mounted.view)
+            return frame.width > 0 && frame.width <= 20 && frame.height > 0 && frame.height <= 20
+                && mounted.view.bounds.contains(frame)
+        }, "The native disclosure must let the user inspect security groups")
+    }
 
     private func values(in view: NSView) -> [String] {
         var queue: [NSObject] = [view]

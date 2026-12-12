@@ -132,8 +132,7 @@ final class ELBResourceNavigation: ObservableObject {
                     failMissing("instance")
                     return
                 }
-                ec2.searchText = ""
-                ec2.stateFilter = "All"
+                ec2.resetFilters()
                 ec2.selectedInstance = row
             case .lambda:
                 guard lambda.scope == reference.scope else { failScopeChange(); return }

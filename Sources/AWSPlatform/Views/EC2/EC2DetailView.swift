@@ -64,28 +64,39 @@ struct EC2DetailView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            Divider()
-            DetailTabPicker(tabs: Tab.allCases.filter { ($0 != .metrics || metricsVM != nil) && ($0 != .targetGroups || membershipsVM != nil) }, selection: $selectedTab)
-            .padding()
-
-            if let detail, !detail.warnings.isEmpty {
-                warningBanner(detail.warnings)
-            }
-
-            ZStack {
-                tabContent
-                    .id(instance.instanceId)
-                if (selectedTab == .overview || selectedTab == .network) && vm.isDetailLoading && detail == nil {
-                    ProgressView(L10n.text("Loading EC2 details…", locale: locale))
-                        .padding()
-                        .background(.regularMaterial)
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            let wide = width >= WorkspaceLayout.summaryWideMinimum
+            let inset: CGFloat = wide ? 36 : WorkspaceLayout.detailHeaderPadding
+            VStack(spacing: 0) {
+                header
+                    .padding(.top, wide ? 32 : WorkspaceLayout.detailHeaderPadding)
+                    .padding(.horizontal, inset)
+                    .padding(.bottom, WorkspaceLayout.contextGroupSpacing)
+                EC2DetailTabs(tabs: Tab.allCases.filter {
+                    ($0 != .metrics || metricsVM != nil) && ($0 != .targetGroups || membershipsVM != nil)
+                }, selection: $selectedTab)
+                .padding(.horizontal, inset)
+                .background(alignment: .bottom) { WorkspaceTheme.border.frame(height: 1) }
+                if let detail, !detail.warnings.isEmpty {
+                    warningBanner(detail.warnings)
                 }
+
+                ZStack {
+                    tabContent(width: width)
+                        .padding(.horizontal, selectedTab == .metrics || selectedTab == .targetGroups ? 0 : inset)
+                        .id(instance.instanceId)
+                    if (selectedTab == .overview || selectedTab == .network) && vm.isDetailLoading && detail == nil {
+                        ProgressView(L10n.text("Loading EC2 details…", locale: locale))
+                            .padding()
+                            .background(.regularMaterial)
+                            .clipShape(RoundedRectangle(cornerRadius: WorkspaceLayout.actionRadius))
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .background(WorkspaceTheme.paper)
         .onAppear { requestSelectedSection() }
         .onChange(of: selectedTab) { _ in requestSelectedSection() }
         .onChange(of: instance.instanceId) { _ in
@@ -116,14 +127,20 @@ struct EC2DetailView: View {
                 }
             }
         }
-        .padding()
     }
 
     @ViewBuilder
-    private var tabContent: some View {
+    private func tabContent(width: CGFloat) -> some View {
         switch selectedTab {
         case .overview:
-            overviewTab
+            ScrollView {
+                EC2OverviewSummaryView(instance: instance, detail: detail,
+                                       sectionStates: detail == nil ? [:] : vm.sectionStates,
+                                       cpuCreditFields: cpuCreditFields.map { ($0.0, L10n.text($0.1, locale: locale)) },
+                                       availableWidth: width,
+                                       onShowStorage: { selectedTab = .storage },
+                                       onShowSecurity: { selectedTab = .security })
+            }
         case .network:
             networkTab
         case .storage:
@@ -169,20 +186,6 @@ struct EC2DetailView: View {
                 EmptyDetailNote(text: error)
             } else {
                 ProgressView(L10n.text("Loading EC2 details…", locale: locale))
-                    .padding()
-            }
-        }
-    }
-
-    private var overviewTab: some View {
-        GeometryReader { geometry in
-            ScrollView {
-                EC2OverviewSummaryView(instance: instance, detail: detail,
-                                       sectionStates: detail == nil ? [:] : vm.sectionStates,
-                                       cpuCreditFields: cpuCreditFields.map { ($0.0, L10n.text($0.1, locale: locale)) },
-                                       availableWidth: geometry.size.width,
-                                       onShowStorage: { selectedTab = .storage },
-                                       onShowSecurity: { selectedTab = .security })
                     .padding()
             }
         }
@@ -238,7 +241,7 @@ struct EC2DetailView: View {
                     EmptyDetailNote(text: "No network interface details")
                 }
             }
-            .padding()
+            .padding(.vertical, 24)
         }
     }
 
@@ -275,7 +278,7 @@ struct EC2DetailView: View {
                     EmptyDetailNote(text: "No EBS volume details")
                 }
             }
-            .padding()
+            .padding(.vertical, 24)
         }
     }
 
@@ -283,17 +286,17 @@ struct EC2DetailView: View {
     private var securityTab: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                sectionTitle("Instance Metadata Service")
-                DetailGrid(items: [
-                    ("HTTP Endpoint", detail?.metadataHttpEndpoint ?? "-"),
-                    ("IMDSv2 Tokens", detail?.metadataHttpTokens ?? "-"),
-                    ("Response Hop Limit", number(detail?.metadataHopLimit)),
-                    ("Metadata Tags", detail?.metadataTags ?? "-")
-                ])
-
                 EC2SecurityRulesView(groups: detail?.securityGroups ?? [])
+                DisclosureGroup(L10n.text("Instance Metadata Service", locale: locale)) {
+                    DetailGrid(items: [
+                        ("HTTP Endpoint", detail?.metadataHttpEndpoint ?? "-"),
+                        ("IMDSv2 Tokens", detail?.metadataHttpTokens ?? "-"),
+                        ("Response Hop Limit", number(detail?.metadataHopLimit)),
+                        ("Metadata Tags", detail?.metadataTags ?? "-")
+                    ])
+                }
             }
-            .padding()
+            .padding(.vertical, 24)
         }
     }
 
@@ -310,7 +313,7 @@ struct EC2DetailView: View {
                     ("Availability Zone", instance.availabilityZone ?? "-")
                 ])
             }
-            .padding()
+            .padding(.vertical, 24)
         }
     }
 
@@ -346,5 +349,47 @@ struct EC2DetailView: View {
 
     private func format(_ date: Date?) -> String {
         date?.formatted(Date.FormatStyle(date: .abbreviated, time: .standard).locale(locale)) ?? "-"
+    }
+}
+
+private struct EC2DetailTabs: View {
+    @Environment(\.locale) private var locale
+    let tabs: [EC2DetailView.Tab]
+    @Binding var selection: EC2DetailView.Tab
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            row(spacing: 44)
+            row(spacing: 20)
+            Picker(L10n.text("Section", locale: locale), selection: $selection) {
+                ForEach(tabs) { tab in
+                    Text(L10n.text(tab.rawValue, locale: locale)).tag(tab)
+                }
+            }
+            .pickerStyle(.menu)
+        }
+        .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+    }
+
+    private func row(spacing: CGFloat) -> some View {
+        HStack(spacing: spacing) {
+            ForEach(tabs) { tab in
+                let selected = tab == selection
+                Button { selection = tab } label: {
+                    Text(L10n.text(tab.rawValue, locale: locale))
+                        .font(.system(size: 14, weight: selected ? .semibold : .regular))
+                        .foregroundColor(selected ? WorkspaceTheme.ink : WorkspaceTheme.muted)
+                        .frame(minHeight: 54)
+                        .contentShape(Rectangle())
+                        .overlay(alignment: .bottom) {
+                            if selected { WorkspaceTheme.accent.frame(height: 2) }
+                        }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("ec2.tab.\(tab.rawValue)")
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .fixedSize(horizontal: true, vertical: false)
     }
 }

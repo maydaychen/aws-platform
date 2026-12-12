@@ -9,6 +9,15 @@ struct AWSPlatformApp: App {
     @StateObject private var languageSettings = LanguageSettings()
     @StateObject private var updates = AppUpdateController.shared
     @StateObject private var cliUpdates = AWSCLIUpdateViewModel()
+    @AppStorage("workspaceAppearance") private var appearance = "system"
+
+    private var colorScheme: ColorScheme? {
+        switch appearance {
+        case "dark": return .dark
+        case "light": return .light
+        default: return nil
+        }
+    }
 
     var body: some Scene {
         WindowGroup(id: MainWindowLifecycle.sceneID) {
@@ -18,6 +27,7 @@ struct AWSPlatformApp: App {
                 .environmentObject(recentsVM)
                 .environment(\.locale, languageSettings.locale)
                 .frame(minWidth: WorkspaceLayout.minimumWindowWidth, minHeight: 600)
+                .preferredColorScheme(colorScheme)
                 .onReceive(NotificationCenter.default.publisher(for: NSLocale.currentLocaleDidChangeNotification)) { _ in
                     languageSettings.refreshSystemLanguages()
                 }
@@ -25,6 +35,7 @@ struct AWSPlatformApp: App {
                     languageSettings.refreshSystemLanguages()
                 }
         }
+        .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentMinSize)
         .commands {
             MainWindowCommands(locale: languageSettings.locale)
@@ -34,6 +45,7 @@ struct AWSPlatformApp: App {
             SettingsView(settings: languageSettings, updates: updates, transfers: updates.transfers,
                          cliUpdates: cliUpdates)
                 .environment(\.locale, languageSettings.locale)
+                .preferredColorScheme(colorScheme)
         }
     }
 }
@@ -81,7 +93,16 @@ private struct OpenQuickJumpKey: FocusedValueKey {
     typealias Value = @MainActor () -> Void
 }
 
+private struct OpenWorkspaceKey: FocusedValueKey {
+    typealias Value = @MainActor (WorkspaceDestination) -> Void
+}
+
 extension FocusedValues {
+    var openWorkspace: (@MainActor (WorkspaceDestination) -> Void)? {
+        get { self[OpenWorkspaceKey.self] }
+        set { self[OpenWorkspaceKey.self] = newValue }
+    }
+
     var openQuickJump: (@MainActor () -> Void)? {
         get { self[OpenQuickJumpKey.self] }
         set { self[OpenQuickJumpKey.self] = newValue }
@@ -91,6 +112,7 @@ extension FocusedValues {
 private struct MainWindowCommands: Commands {
     @Environment(\.openWindow) private var openWindow
     @FocusedValue(\.openQuickJump) private var openQuickJump
+    @FocusedValue(\.openWorkspace) private var openWorkspace
     let locale: Locale
 
     var body: some Commands {
@@ -106,6 +128,17 @@ private struct MainWindowCommands: Commands {
             }
             .keyboardShortcut("k", modifiers: .command)
             .disabled(openQuickJump == nil)
+        }
+        CommandGroup(after: .sidebar) {
+            Group {
+                Button(L10n.text("Favorites", locale: locale)) { openWorkspace?(.favorites) }
+                    .keyboardShortcut("f", modifiers: [.command, .shift])
+                Button(L10n.text("Recent", locale: locale)) { openWorkspace?(.recents) }
+                    .keyboardShortcut("r", modifiers: [.command, .shift])
+                Button(L10n.text("Costs", locale: locale)) { openWorkspace?(.costs) }
+                    .keyboardShortcut("b", modifiers: [.command, .shift])
+            }
+            .disabled(openWorkspace == nil)
         }
     }
 }

@@ -28,6 +28,7 @@ final class EC2ViewModel: ObservableObject {
     private(set) var scope: MonitoringScope?
     @Published var searchText = ""
     @Published var stateFilter = "All"
+    @Published var favoritesOnly = false
 
     private var loadTask: Task<Void, Never>?
     private var detailTask: Task<Void, Never>?
@@ -67,8 +68,28 @@ final class EC2ViewModel: ObservableObject {
         availableStates.filter { !["All", "running", "stopped"].contains($0) }
     }
 
-    func loadedCount(for state: String) -> Int {
-        state == "All" ? instances.count : instances.filter { $0.state == state }.count
+    func loadedCount(for state: String, isFavorite: (EC2InstanceModel) -> Bool = { _ in false }) -> Int {
+        instances.reduce(into: 0) { count, instance in
+            if (state == "All" || instance.state == state) && (!favoritesOnly || isFavorite(instance)) {
+                count += 1
+            }
+        }
+    }
+
+    func visibleInstances(isFavorite: (EC2InstanceModel) -> Bool) -> [EC2InstanceModel] {
+        favoritesOnly ? filteredInstances.filter(isFavorite) : filteredInstances
+    }
+
+    func resetFilters(search query: String = "") {
+        searchText = query
+        stateFilter = "All"
+        favoritesOnly = false
+    }
+
+    func revealLoadedInstance(id: String) {
+        guard let instance = instances.first(where: { $0.instanceId == id }) else { return }
+        resetFilters()
+        selectedInstance = instance
     }
 
     var filteredInstances: [EC2InstanceModel] {
@@ -177,7 +198,7 @@ final class EC2ViewModel: ObservableObject {
         displayedDetailSection = nil
         error = nil
         detailError = nil
-        stateFilter = "All"
+        resetFilters()
     }
 
     func loadInstances(selectFirstIfNeeded: Bool = true) async {

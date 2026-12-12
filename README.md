@@ -21,7 +21,7 @@ Download **[v0.4.3 (28)](https://github.com/maydaychen/aws-platform/releases/tag
 - **Lambda functions** - View function configuration and source code from deployment packages
 - **Metrics and logs** - Manually query CloudWatch metrics for EC2, Lambda, and RDS, and logs for the current Lambda function, with time ranges, log filters, and pagination
 - **S3 buckets** - Browse bucket security settings, objects, and folders with clickable breadcrumbs and on-demand pagination; inspect an object's versions and delete markers; upload or download individual files with progress and cancellation
-- **CloudWatch** - Browse Alarms and Logs in an expandable sidebar group, with Metric/Composite Alarms, log groups and streams, and manually paginated log events in the current Region
+- **CloudWatch** - Browse Alarms and Logs in an expandable service group, with Metric/Composite Alarms, log groups and streams, and manually paginated log events in the current Region
 - **SNS topics** - Browse Standard and FIFO Topics, attributes, policies, tags, and subscriptions, with subscription endpoints hidden by default
 - **CodeCommit** - Inspect repositories, branches, and branch-head commits; manually browse files at a fixed commit SHA, changed paths with before/after previews, and pull requests
 - **RDS** - Browse DB instances and clusters, metadata, and members; manually load applicable metrics, the last 14 days of database events, and owned snapshots
@@ -42,23 +42,25 @@ Download **[v0.4.3 (28)](https://github.com/maydaychen/aws-platform/releases/tag
 - **AWS Console deep links** - Open the selected resource (across all 15 supported services, S3 prefixes/objects, and CloudWatch Log Groups) directly in the AWS Console for the active partition (`aws`, `aws-cn`, `aws-us-gov`) without extra AWS API calls
 - **Quick Jump (`Cmd+K`)** - Search the current Profile's loaded resources, scoped Favorites and Recent history, services, and workspaces, or paste an AWS ID, IPv4 address, or ARN to jump to a service filter without background AWS queries
 - **Log readability & IAM diagnostics** - Pretty-print bounded JSON log payloads and highlight filter patterns or local keywords in CloudWatch Logs and Lambda Logs; error banners identifying `service:Action` permissions provide a minimal IAM policy snippet copy action
-- **Native desktop layout** - Grouped Session/Profile/Region controls fill the window, with verified identity shown beneath and Region moving to a second row when needed. EC2 uses direct state filters, a primary Connect action, and a two-column overview that becomes one column in narrow detail panes; the workspace/service sidebar and system light/dark appearance remain native
+- **Two-pane workspace** - Switch services above the list, browse resources on the left, and inspect details on the right. The title bar includes Quick Jump, Profile, Region, and a light/dark theme switch.
 
 The app does not create, modify, or delete resources, or invoke Lambda functions.
 
 Read queries can still incur AWS charges. See [AWS query costs](docs/aws-query-costs.md) for CloudWatch metrics, S3 LIST requests, CodeCommit access, and the distinction between ordinary log reads and Logs Insights.
 
-The following component previews use mock resources:
+These native views use a mock Profile and sample resources.
 
-![EC2 overview in light mode](docs/ui-overview-light.png)
+![EC2 workspace in Space Blue](docs/ui-overview-dark.png)
+
+![EC2 workspace in Mist Silver](docs/ui-overview-light.png)
 
 ![Lambda code view in dark mode](docs/ui-code-dark.png)
 
-The following header previews use mock profiles and show the wide and narrow window layouts:
+Click the Profile in the title bar to choose an SSO session, sign in, search for a Profile, clear the selection, or retry verification. Use the globe to change Region.
 
-![Full-width Session/Profile bar](docs/ui-profile-header-wide-dark.png)
+![Wide title bar](docs/ui-profile-header-wide-dark.png)
 
-![Region moves to a second row in a narrow window](docs/ui-profile-header-narrow-dark.png)
+![Narrow title bar](docs/ui-profile-header-narrow-dark.png)
 
 ## Technology Stack
 
@@ -145,11 +147,13 @@ An update can only start after active app-owned CLI operations and S3 transfers 
 
 `Cmd+W` closes the current window while the app keeps running. Click the Dock icon or reopen the app to restore a window when all windows are closed. Use **File → New Window** (`Cmd+N`) to open another resource window.
 
-### Interface Language
+### Workspaces, Appearance, and Language
 
-The sidebar footer displays the running application's version and build number, using the same bundle information as Settings.
+Click the grid or service name above the list to switch workspaces or services. Settings and the app version and build number appear at the bottom of this menu. The menu stays available on Costs and Health and before you select a Profile.
 
-Open `Settings` at the bottom of the sidebar or press `Cmd+,`. Choose `Follow System`, `简体中文`, or `English`. The choice is saved locally and applies immediately to every open app window. Unsupported system languages fall back to English.
+Appearance follows the system by default. Click the sun or moon in the title bar to switch between Space Blue and Mist Silver. The app saves your choice locally. Select **Settings → Theme → Follow System** to restore automatic switching.
+
+Open `Settings` at the bottom of the service menu or press `Cmd+,`. Choose `Follow System`, `简体中文`, or `English`. The choice is saved locally and applies immediately to every open app window. Unsupported system languages fall back to English.
 
 Changing the language preserves the selected Session, Profile, Region, filters, resources, and loaded results. It does not log in, validate credentials, or send AWS requests. Service names, resource names, IDs, ARNs, AWS tags, logs, and event descriptions retain their original content. Native macOS menu labels follow the system language.
 
@@ -157,9 +161,9 @@ For contributor guidance on display strings and resource packaging, see [Localiz
 
 ### EC2 List and Overview
 
-The list shows the instance name, ID, private IP, and running state. Use All, Running, or Stopped directly, or select another returned state from the menu; counts cover the loaded list. Instance type remains in details and searchable, without repeating it in each row. The basic list appears before AMI name enrichment finishes. Instance status-check queries, indicators, and filters have been removed; running state and SSM identity validation remain independent.
+Each row shows the name, private IP, and a state indicator. Hover for the full ID and state. Use `Cmd+F` to search by name, instance type, ID, or IP. The star above the list filters favorites for the current Profile, account, and Region. Choose All, Running, Stopped, or another state from the menu. Counts use only loaded data. The basic list appears before AMI name enrichment finishes.
 
-The overview groups identity/system, network/addresses, CPU/access, and storage/security into two columns when the detail pane is at least 680 pt wide, or one column below that width. Storage and security summaries only use already loaded sections and distinguish not loaded, loading, failed, and empty results. Their links open the existing detail tabs; the overview does not preload these sections or metrics. Additional base fields remain available under More configuration without another query. Copy, favorites, and resource relationships remain secondary actions beside the primary Connect button.
+The overview shows the instance type, architecture, and private and public IP addresses first. System configuration and networking details appear side by side or stack in a narrow pane. Expand More configuration for CPU and storage fields without another query. View rules opens Security. Copy the instance ID beside its value. Connect, favorites, relationships, and AWS Console actions appear to the right of the title.
 
 ### EC2 and Lambda Detail Loading
 
@@ -169,7 +173,7 @@ EC2 and Lambda list refreshes retain the previously loaded rows, selection, and 
 
 ### EC2 CPU Credit Mode
 
-The `CPU and access` section of a T-series instance's overview shows its current `Standard` or `Unlimited` CPU Credit mode. This requires `ec2:DescribeInstanceCreditSpecifications` in the selected Profile and Region. Permission denial and read failure are shown separately from an unknown or missing response; other instance families do not query or display this field. The app only reads the mode. See the [AWS API reference](https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_DescribeInstanceCreditSpecifications.html).
+The `CPU and access` section under `More configuration` of a T-series instance's overview shows its current `Standard` or `Unlimited` CPU Credit mode. This requires `ec2:DescribeInstanceCreditSpecifications` in the selected Profile and Region. Permission denial and read failure are shown separately from an unknown or missing response; other instance families do not query or display this field. The app only reads the mode. See the [AWS API reference](https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_DescribeInstanceCreditSpecifications.html).
 
 ### EC2 SSM Connect
 
@@ -181,7 +185,7 @@ The script resolves credentials once through AWS CLI using the selected Profile 
 
 ### EC2 Navigation, EBS Volumes, and Snapshots
 
-The EC2 sidebar group contains `Instances`, `Auto Scaling`, `EBS Volumes`, `Snapshots`, `Load balancers`, `Target groups`, and `Security groups`. Its expansion preference is saved locally. Collapsing the group keeps the current page and shows its name beneath EC2; opening a saved or related resource reveals its child entry. Existing EC2 favorites and startup service preferences retain their original identifiers.
+The EC2 group in the service menu contains `Instances`, `Auto Scaling`, `EBS Volumes`, `Snapshots`, `Load balancers`, `Target groups`, and `Security groups`. Its expansion preference is saved locally. Collapsing the group keeps the current page and shows its name beneath EC2; opening a saved or related resource reveals its child entry. Existing EC2 favorites and startup service preferences retain their original identifiers.
 
 After selecting and verifying a Profile, EBS pages query that Profile's current Region. Volumes include attached and unattached volumes; details show size, type, state, encryption, KMS key, source snapshot, attachments, and tags when returned. Snapshot requests always use `OwnerIds=self`; the page lists only snapshots owned by the current account, including archived snapshots, and shows source volume, progress, storage tier, description, and tags. Shared and public snapshots are excluded. Both lists use complete pagination, local search and state filters, manual refresh/cancel, favorites, and recent visits. Scope changes clear old data; a failed refresh labels a retained list as potentially out of date.
 
@@ -189,7 +193,7 @@ Required read permissions are `ec2:DescribeVolumes` and `ec2:DescribeSnapshots`.
 
 ### CodeCommit Queries
 
-Select and verify a Profile, choose a Region, then open **CodeCommit** in the sidebar. The repository list loads all pages and supports local name/ID search, refresh, and cancellation. Select a repository to read its metadata and branches independently; a permission failure in one section leaves the other available. The default branch is selected only when returned by repository metadata and present in the branch list. Empty repositories do not trigger commit queries.
+Select and verify a Profile, choose a Region, then open **CodeCommit** in the service menu. The repository list loads all pages and supports local name/ID search, refresh, and cancellation. Select a repository to read its metadata and branches independently; a permission failure in one section leaves the other available. The default branch is selected only when returned by repository metadata and present in the branch list. Empty repositories do not trigger commit queries.
 
 The overview includes repository metadata, clone URLs, and the selected branch's last queried head commit with SHA, message, author, committer, raw Git timestamps, and parent SHAs. Refresh the branch head to check for changes. Repositories support favorites and recent visits using their repository UUID within the verified Profile/account/Region.
 
@@ -249,7 +253,7 @@ Uploads require `s3:PutObject`; downloads and the ETag check for an overwrite re
 
 ### Resource Favorites
 
-Click `Add Favorite` at the top of a resource's details to save it, or `Remove Favorite` to remove it. The sidebar's `Favorites` view (`Cmd+Shift+F`) collects your favorites and supports searching by resource name, ID, service, Profile, account, or Region. Click an entry to open the resource; click its star or use the context menu to remove it.
+Click the star at the top of a resource’s details to add or remove a favorite. The service menu's `Favorites` view (`Cmd+Shift+F`) collects your favorites and supports searching by resource name, ID, service, Profile, account, or Region. Click an entry to open the resource; click its star or use the context menu to remove it.
 
 Supported targets are EC2 instances, Auto Scaling groups, EBS volumes and snapshots, Lambda functions, S3 Buckets, CloudWatch Alarms, SNS Topics, CodeCommit repositories, RDS instances/clusters, Route 53 Hosted Zones, load balancers, Target Groups, and security groups. RDS and Auto Scaling use ARNs; CodeCommit uses the repository UUID. Log groups, object versions, repository files/commits/pull requests, and RDS snapshots are not separate saved targets.
 
@@ -261,7 +265,7 @@ Route 53 Hosted Zones use a fixed `global` scope and the canonical Zone ID. Open
 
 ### Recent Resources
 
-Open `Recent` in the sidebar (`Cmd+Shift+R`) after selecting and verifying a Profile. It shows only that Profile's current account, across browsing Regions, ordered by the most recent visit. The app keeps up to 50 entries per Profile/account for the same resource types supported by favorites, including EBS volumes/snapshots, CodeCommit repositories, RDS instances/clusters, and Auto Scaling groups. Entries are identified by service, resource ID, and saved Region (`global` for Route 53). Viewing the same entry again moves it to the top and updates its name and visit time. A resource counts as visited when its details are shown, including the visible first selection on a service page; background-loaded selections, S3 objects, log groups, individual DNS records, listeners, and rules are not recorded.
+Open `Recent` in the service menu (`Cmd+Shift+R`) after selecting and verifying a Profile. It shows only that Profile's current account, across browsing Regions, ordered by the most recent visit. The app keeps up to 50 entries per Profile/account for the same resource types supported by favorites, including EBS volumes/snapshots, CodeCommit repositories, RDS instances/clusters, and Auto Scaling groups. Entries are identified by service, resource ID, and saved Region (`global` for Route 53). Viewing the same entry again moves it to the top and updates its name and visit time. A resource counts as visited when its details are shown, including the visible first selection on a service page; background-loaded selections, S3 objects, log groups, individual DNS records, listeners, and rules are not recorded.
 
 Search by name, resource ID, service, Profile, account, or Region. Click a row to reverify the account and locate the resource using the same navigation as favorites. Regional resources restore their saved Region; Route 53 keeps your resource Region unchanged. This never selects another Profile or adds a favorite. Missing resources, changed accounts, and access failures produce a message while preserving the history entry. You can remove individual entries or confirm `Clear history` to clear only the current Profile/account.
 
@@ -275,7 +279,7 @@ The following component previews use mock recent resources:
 
 ### Security Groups and Resource Relationships
 
-In an EC2 instance's Security tab, inbound and outbound rules are consolidated into two tables across the loaded security groups. Each direction shows its rule count; every row retains its security group name and ID alongside protocol, ports, source or destination, and description. Identical rules from different groups remain separate. Group metadata stays available above the tables, and narrow panes scroll horizontally.
+The Security tab shows inbound and outbound rules and totals first. Narrow panes show protocol, ports, and source or destination above the group name, ID, and description. Wide panes use tables. Identical rules from different groups stay separate. Expand Security group details at the bottom to inspect group metadata.
 
 Open `Security Groups` to search by group ID, name, VPC, owner, tags, or rule content and filter by VPC. Select a group to read its metadata, tags, and inbound/outbound rules, including protocols, ports or ICMP type/code, CIDRs, Prefix Lists, and security-group references. The list uses complete pagination, supports refresh/cancel, and labels retained data after a failed refresh. Groups are queried through the current Profile and Region; a visible shared group's owner is shown separately. Groups support favorites and recent history.
 
@@ -299,7 +303,7 @@ Component previews use simulated data:
 
 ### Load Balancers and Target Groups
 
-Select and verify a Profile and Region, then open `Load Balancers` or `Target Groups` in the sidebar. These ELBv2 pages cover Application, Network, and Gateway Load Balancers for that account and Region. Lists support local search and type filters; select a resource explicitly to read its details. No Profile means no queries. Load balancers and Target Groups can be saved in favorites and recent history by ARN and Region.
+Select and verify a Profile and Region, then open `Load Balancers` or `Target Groups` in the service menu. These ELBv2 pages cover Application, Network, and Gateway Load Balancers for that account and Region. Lists support local search and type filters; select a resource explicitly to read its details. No Profile means no queries. Load balancers and Target Groups can be saved in favorites and recent history by ARN and Region.
 
 A load balancer shows its DNS name, scheme, state, network configuration, listeners, and associated Target Groups. Listeners show protocol, port, TLS configuration, and default actions. Selecting an ALB listener loads its rules, including priority, conditions, transformations, and ordered actions. Forward actions expose every weighted Target Group; redirects, fixed responses, and authentication actions remain distinct. Authentication secrets and extra authentication parameters are excluded from the app's models. These links describe configuration, not observed traffic.
 
@@ -321,7 +325,7 @@ Component previews use simulated data:
 
 ### Route 53
 
-After selecting and verifying a Profile, open `Route 53` in the sidebar to browse that account's public and private Hosted Zones. Route 53 is global within the Profile's AWS partition: this page hides the resource Region selector, and changing resource Regions elsewhere does not reload its data. The commercial, China, and GovCloud partitions use their corresponding SDK endpoints. No Profile means no queries or displayed resources.
+After selecting and verifying a Profile, open `Route 53` in the service menu to browse that account's public and private Hosted Zones. Route 53 is global within the Profile's AWS partition: this page hides the resource Region selector, and changing resource Regions elsewhere does not reload its data. The commercial, China, and GovCloud partitions use their corresponding SDK endpoints. No Profile means no queries or displayed resources.
 
 Search by zone name or ID, filter by public/private, and select a zone to open `Overview`, `Records`, and `Tags`. Overview shows the Zone ID, comment, record count, caller reference, delegation name servers for public zones, and returned VPC associations for private zones. Name servers and VPC associations describe AWS configuration, not a live DNS test or an inventory of VPC resources. Tags, metadata, and records load independently; a failure in one does not hide the others.
 
@@ -339,7 +343,7 @@ The following component previews use mock Route 53 data:
 
 ### Cost Dashboard
 
-After manually selecting and verifying a Profile, open `Costs` in the sidebar (`Cmd+Shift+B`) to load costs for the first time. The dashboard shows month-to-date costs, the previous full month's costs, daily trends, and a service breakdown for the selected period. It uses `UnblendedCost` and preserves AWS's currency, negative refunds, and `Estimated` status. Missing data is displayed separately from an actual zero cost.
+After manually selecting and verifying a Profile, open `Costs` in the service menu (`Cmd+Shift+B`) to load costs for the first time. The dashboard shows month-to-date costs, the previous full month's costs, daily trends, and a service breakdown for the selected period. It uses `UnblendedCost` and preserves AWS's currency, negative refunds, and `Estimated` status. Missing data is displayed separately from an actual zero cost.
 
 Every cost request is restricted to the current Profile's STS-verified account through a `LINKED_ACCOUNT` filter. Management accounts also show only their own costs, without automatically aggregating organization members. The Profile's role must still have billing access. No requests are made without a selected Profile. Changing the Profile or session, signing in again, or retrying the connection clears the cost cache.
 
@@ -357,7 +361,7 @@ The following component preview uses mock cost data:
 
 ### AWS Health Events
 
-After manually selecting and verifying a Profile, open `Health` in the sidebar. `Current account` is the default and loads that account's events across all regions, including upcoming scheduled changes. Switch explicitly to `Entire organization` to query organization events through the same Profile's permissions. No queries run without a selected Profile, and public events are excluded. The resource Region selector is hidden on this page; changing a resource Region elsewhere does not reload Health. The commercial, China, and GovCloud partitions use their respective Health endpoints.
+After manually selecting and verifying a Profile, open `Health` in the service menu. `Current account` is the default and loads that account's events across all regions, including upcoming scheduled changes. Switch explicitly to `Entire organization` to query organization events through the same Profile's permissions. No queries run without a selected Profile, and public events are excluded. The resource Region selector is hidden on this page; changing a resource Region elsewhere does not reload Health. The commercial, China, and GovCloud partitions use their respective Health endpoints.
 
 Organization mode requires a management or delegated administrator role, an organization with all features enabled, AWS Health organizational view enabled, and an eligible Support plan for API access. The app only reads data; it does not enable organization access or change your Support plan. Organization events are retained for up to 90 days. See [organizational view prerequisites](https://docs.aws.amazon.com/health/latest/ug/aggregate-events.html) and [organization queries](https://docs.aws.amazon.com/health/latest/APIReference/API_DescribeEventsForOrganization.html).
 
@@ -379,7 +383,7 @@ The following component previews use mock Health data:
 
 ### CloudWatch Alarms
 
-After manually selecting a Profile and Region, open **CloudWatch → Alarms** in the sidebar to view Metric and Composite Alarms for the current account and Region. The list loads on first entry and supports searching by name, ARN, or metric, filtering by state and type, manual refresh, and cancellation. Returning to the same loaded page does not repeat requests, and there is no scheduled polling. No queries run without a selected Profile. Changing the Profile, Region, or session clears the old list and details.
+After manually selecting a Profile and Region, open **CloudWatch → Alarms** in the service menu to view Metric and Composite Alarms for the current account and Region. The list loads on first entry and supports searching by name, ARN, or metric, filtering by state and type, manual refresh, and cancellation. Returning to the same loaded page does not repeat requests, and there is no scheduled polling. No queries run without a selected Profile. Changing the Profile, Region, or session clears the old list and details.
 
 The first alarm is not selected automatically. Select an alarm to view:
 
@@ -408,7 +412,7 @@ Required permissions are `logs:DescribeLogGroups`, `logs:DescribeLogStreams`, an
 
 ### SNS Topics
 
-After manually selecting and verifying a Profile, open `SNS` in the sidebar to view Topics for the current account and Region. The view supports searching by name or ARN, filtering Standard and FIFO Topics, manual refresh, and cancellation. The list loads only on first entry, has no scheduled polling, and does not automatically select the first item. No queries run without a selected Profile. Changing the Profile, Region, or session clears old data. Topics can be saved in local favorites and located by ARN, following the same manual Profile selection and account verification rules.
+After manually selecting and verifying a Profile, open `SNS` in the service menu to view Topics for the current account and Region. The view supports searching by name or ARN, filtering Standard and FIFO Topics, manual refresh, and cancellation. The list loads only on first entry, has no scheduled polling, and does not automatically select the first item. No queries run without a selected Profile. Changing the Profile, Region, or session clears old data. Topics can be saved in local favorites and located by ARN, following the same manual Profile selection and account verification rules.
 
 Selecting a Topic loads its attributes, tags, and subscriptions independently; a failure affects only the corresponding section:
 
@@ -474,7 +478,7 @@ The following component previews use mock monitoring data:
 
 New or refreshed credentials are verified with STS using those exact credentials before any service request. Normal renewal of the same account and principal is allowed; an account or role change clears workspace data and stops pending work. Use `Retry Connection` to explicitly verify the selected Profile again.
 
-1. Choose a configured session in `SSO Session` and click `SSO Login`. The app runs the local `aws sso login --sso-session <name>` command in the background, and AWS CLI opens the default browser for authorization. No terminal window opens, and you do not need to select a Profile first.
+1. Click Profile in the title bar, choose a configured session in the source menu, and click `SSO Login`. The app runs the local `aws sso login --sso-session <name>` command in the background, and AWS CLI opens the default browser for authorization. No terminal window opens, and you do not need to select a Profile first.
 2. After a successful login, the Profile remains `Select profile`, resource lists and details stay empty, and no account identity verification or resource queries are sent.
 3. Only after you manually select a Profile associated with that session does the app verify your identity and load resources for that Profile's account, role, and Region. Switching sessions, signing in again, or choosing `Clear profile selection` in the Profile popover clears the current selection and resource views.
 
@@ -484,7 +488,7 @@ The app remembers only the last selected named session; a Profile must be select
 
 Profiles with regular credentials and legacy SSO Profiles without `sso_session` appear under `Other profiles` and still require manual selection. For legacy SSO, run `aws sso login --profile <name>` in a terminal, then select that Profile or click `Retry Connection`. Network, permission, and configuration errors are shown as connection failures rather than all being labeled as logged out.
 
-Click `Cancel Login` to stop waiting. Switching sessions or closing the view also cancels the wait; Profile and Region selection are disabled during login. Login waits for at most five minutes. Cancellation or timeout terminates the CLI subprocess started for that attempt, without closing the browser, signing out, or deleting existing sessions. Cancellation cannot undo authorization already completed in the browser.
+Click `Cancel Login` to stop waiting. Switching sessions or closing the main window also cancels the wait; Profile and Region selection are disabled during login. Login waits for at most five minutes. Cancellation or timeout terminates the CLI subprocess started for that attempt, without closing the browser, signing out, or deleting existing sessions. Cancellation cannot undo authorization already completed in the browser.
 
 The CLI must be available at `/opt/homebrew/bin/aws`, `/usr/local/bin/aws`, or `/usr/bin/aws`. The app shows a message if it is missing. If the browser does not open, cancel, sign in from a terminal, and then select a Profile manually. Login and credential loading use the same configuration paths. The login subprocess does not inherit `AWS_PROFILE` or `AWS_DEFAULT_PROFILE`, preventing a terminal's preselected account from affecting session login. The app does not display, log, or save the login command's raw output. AWS CLI manages the login cache.
 

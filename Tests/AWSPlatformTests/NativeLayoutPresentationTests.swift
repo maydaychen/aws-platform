@@ -29,8 +29,8 @@ final class NativeLayoutPresentationTests: XCTestCase {
             let mounted = mount(summary(width: width), width: width, height: 2_400)
             defer { mounted.window.close() }
             let rendered = try renderedText(mounted, name: "summary-boundary-\(Int(width))")
-            let identity = try XCTUnwrap(rendered.first { $0.value.contains("Identity and system") })
-            let network = try XCTUnwrap(rendered.first { $0.value.contains("Network and addresses") })
+            let identity = try XCTUnwrap(rendered.first { $0.value.contains("System configuration") })
+            let network = try XCTUnwrap(rendered.first { $0.value.contains("Network and security") })
             if width < 680 {
                 XCTAssertLessThan(network.bounds.midY, identity.bounds.midY - 0.05,
                                   "The network summary must follow identity in a single column")
@@ -42,7 +42,7 @@ final class NativeLayoutPresentationTests: XCTestCase {
         }
     }
 
-    func testSummaryRetainsLongValuesAndTagsInBothLanguagesAndAppearances() throws {
+    func testSummaryRetainsLongValuesAndTagsInBothLanguagesAndAppearances() async throws {
         for language in ["en", "zh-Hans"] {
             for scheme in [ColorScheme.light, .dark] {
                 for width: CGFloat in [480, 1_000] {
@@ -51,6 +51,16 @@ final class NativeLayoutPresentationTests: XCTestCase {
                     defer { mounted.window.close() }
                     let name = "summary-\(language)-\(scheme == .dark ? "dark" : "light")-\(Int(width))"
                     try capture(mounted, name: name)
+                    let initial = accessibilityValues(mounted.view)
+                    XCTAssertTrue(initial.contains(Self.row.imageId!))
+                    XCTAssertFalse(initial.contains(Self.longTag) || initial.contains(Self.longARN))
+                    let arrows = summaryDisclosureArrows(in: mounted.view)
+                    XCTAssertEqual(arrows.count, 2, "Both extra settings and tags must be reachable")
+                    for arrow in arrows.reversed() {
+                        try click(arrow, in: mounted)
+                        await settle()
+                    }
+                    try capture(mounted, name: name + "-expanded")
                     let values = accessibilityValues(mounted.view)
                     for value in [Self.row.imageId!, Self.longARN, Self.longTag] {
                         XCTAssertTrue(values.contains(value), "The actual native selectable field lost \(value)")
@@ -62,7 +72,7 @@ final class NativeLayoutPresentationTests: XCTestCase {
         }
     }
 
-    func testSummaryKeepsUnloadedLoadingFailureAndLoadedEmptyDistinct() throws {
+    func testSummaryKeepsUnloadedLoadingFailureAndLoadedEmptyDistinct() async throws {
         let variants: [(String, EC2DetailSectionState, String)] = [
             ("unloaded", .notLoaded, "Not loaded"), ("loading", .loading, "Loading"),
             ("failed", .failed("Summary unavailable"), "Summary unavailable"),
@@ -75,9 +85,14 @@ final class NativeLayoutPresentationTests: XCTestCase {
                                                 onShowStorage: {}, onShowSecurity: {})
             let mounted = mount(content, width: 1_000, height: 1_800)
             defer { mounted.window.close() }
+            mounted.view.layoutSubtreeIfNeeded()
+            try click(try XCTUnwrap(summaryDisclosureArrows(in: mounted.view).first), in: mounted)
+            await settle()
             let rendered = try renderedText(mounted, name: "summary-state-\(name)")
             XCTAssertTrue(rendered.contains { $0.value.contains(expected) })
-            if state != .loaded {
+            if state == .loaded {
+                XCTAssertTrue(rendered.contains { $0.value.contains("No security group details") })
+            } else {
                 XCTAssertFalse(rendered.contains { $0.value.contains("No EBS volume details") })
                 XCTAssertFalse(rendered.contains { $0.value.contains("No security group details") })
             }
@@ -114,17 +129,15 @@ final class NativeLayoutPresentationTests: XCTestCase {
         XCTAssertTrue(accessibilityValues(mounted.view).contains("xen"))
         XCTAssertEqual(calls, [:], "Expanding additional base fields must not read a section")
         try capture(mounted, name: "more-configuration-expanded")
-        try toggleDisclosure("More configuration", in: mounted, name: "more-configuration-collapse")
-        await settle()
         try pressText("View storage", in: mounted, name: "storage-summary-entry")
         try await until { vm.sectionStates[.storage] == .loaded }
         XCTAssertEqual(calls, [.storage: 1])
-        try activateSegment("Overview", in: mounted.view)
+        try pressText("Overview", in: mounted, name: "return-to-overview")
         await settle()
-        try pressText("View security", in: mounted, name: "security-summary-entry")
+        try pressText("View rules", in: mounted, name: "security-summary-entry")
         try await until { vm.sectionStates[.security] == .loaded }
         XCTAssertEqual(calls, [.storage: 1, .security: 1])
-        try activateSegment("Status", in: mounted.view)
+        try pressText("Status", in: mounted, name: "switch-to-status")
         await settle()
         let status = try renderedText(mounted, name: "actual-status-basic-fields")
         XCTAssertTrue(status.contains { $0.value.contains("Detailed Monitoring") })
@@ -132,21 +145,62 @@ final class NativeLayoutPresentationTests: XCTestCase {
         XCTAssertEqual(calls, [.storage: 1, .security: 1])
     }
 
+    func testActualEC2TabsRequestOnlySelectedGroupAndReuseLoadedGroups() async throws {
+        var calls: [EC2DetailSection: Int] = [:]
+        let vm = EC2ViewModel(detailLoader: { Self.detail($0) }, sectionLoader: { _, section in
+            calls[section, default: 0] += 1
+            switch section {
+            case .storage: return .storage([])
+            case .security: return .security([])
+            }
+        })
+        vm.selectedInstance = Self.row
+        await vm.waitForCurrentDetail()
+        let mounted = mount(EC2DetailView(instance: Self.row, vm: vm), width: 1_100, height: 800)
+        defer { mounted.window.close(); vm.cancelLoading() }
+        await settle()
+        XCTAssertTrue(calls.isEmpty, "Mounting Overview must not load any optional group")
+        let tabs: [EC2DetailView.Tab] = [.overview, .network, .storage, .security, .status]
+        // Use the actual five tab buttons. Vision sometimes joins adjacent tab titles.
+        func activateTab(_ tab: EC2DetailView.Tab) throws {
+            let buttons = descendants(mounted.view).filter {
+                String(describing: type(of: $0)) == "_FocusRingView" && !$0.isHiddenOrHasHiddenAncestor &&
+                    abs($0.bounds.height - 54) <= 1
+            }.sorted {
+                $0.convert($0.bounds, to: mounted.view).midX < $1.convert($1.bounds, to: mounted.view).midX
+            }
+            XCTAssertEqual(buttons.count, tabs.count)
+            try click(try XCTUnwrap(zip(tabs, buttons).first { $0.0 == tab }?.1), in: mounted)
+        }
+        for (tab, section) in [(EC2DetailView.Tab.storage, EC2DetailSection.storage), (.security, .security)] {
+            try activateTab(tab)
+            try await until { vm.sectionStates[section] == .loaded }
+            XCTAssertEqual(calls[section], 1)
+            XCTAssertEqual(calls.values.reduce(0, +), calls.count)
+        }
+        for tab in tabs {
+            try activateTab(tab)
+            await settle()
+        }
+        XCTAssertEqual(calls, [.storage: 1, .security: 1])
+    }
+
     func testNarrowHeaderKeepsSecondaryActionsAndInvokesInjectedCallbacksOnce() async throws {
         var favoriteCalls = 0
         var relationshipCalls = 0
+        var consoleCalls = 0
         let content = EC2DetailHeaderView(instance: Self.row, scope: nil, isCurrentSelection: true,
                                           isFavorite: false, canToggleFavorite: true,
                                           onToggleFavorite: { favoriteCalls += 1 },
-                                          onShowRelationships: { relationshipCalls += 1 })
+                                          onShowRelationships: { relationshipCalls += 1 },
+                                          onOpenConsole: { consoleCalls += 1 })
             .padding()
         let mounted = mount(content, width: 480, height: 360)
         defer { mounted.window.close() }
         await settle()
         try capture(mounted, name: "narrow-header-actions")
         // SwiftUI's image buttons are focus-ring views, rather than NSButtons.
-        // At this narrow width Connect occupies the first action row and the
-        // copy/favorite/relationship controls follow from leading to trailing.
+        // At narrow widths the ID and copy button precede the four actions.
         let buttons = descendants(mounted.view).filter {
             String(describing: type(of: $0)) == "_FocusRingView" && !$0.isHiddenOrHasHiddenAncestor
         }.sorted {
@@ -157,8 +211,8 @@ final class NativeLayoutPresentationTests: XCTestCase {
             }
             return first.minX < second.minX
         }
-        XCTAssertEqual(buttons.count, 4, "Connect and all three secondary controls must remain mounted")
-        guard buttons.count == 4 else { return }
+        XCTAssertEqual(buttons.count, 5, "ID copy, Connect and the three secondary controls must remain mounted")
+        guard buttons.count == 5 else { return }
         for button in buttons {
             let frame = button.convert(button.bounds, to: mounted.view)
             XCTAssertGreaterThan(frame.width, 0)
@@ -169,9 +223,11 @@ final class NativeLayoutPresentationTests: XCTestCase {
                      "An absent verified scope must still disable Connect")
         try click(buttons[2], in: mounted)
         try click(buttons[3], in: mounted)
+        try click(buttons[4], in: mounted)
         await settle()
         XCTAssertEqual(favoriteCalls, 1)
         XCTAssertEqual(relationshipCalls, 1)
+        XCTAssertEqual(consoleCalls, 1)
     }
 
     func testActualListQuickFiltersChangeVisibleRowsWithoutLoading() async throws {
@@ -183,7 +239,7 @@ final class NativeLayoutPresentationTests: XCTestCase {
         })
         vm.instances = [Self.listRow("run-a", state: "running"), Self.listRow("run-b", state: "running"),
                         Self.listRow("stop-c", state: "stopped"), Self.listRow("wait-d", state: "pending")]
-        let mounted = mount(EC2ListView(vm: vm), width: 320, height: 800)
+        let mounted = mount(EC2ListView(vm: vm, isFavorite: { $0.name == "run-b" }), width: 320, height: 800)
         defer { mounted.window.close(); vm.cancelLoading() }
         await settle()
         for (title, state, names) in [("Running", "running", ["run-a", "run-b"]),
@@ -203,6 +259,20 @@ final class NativeLayoutPresentationTests: XCTestCase {
         vm.stateFilter = "pending"
         await settle()
         XCTAssertTrue(accessibilityValues(mounted.view).contains { $0.contains("pending") })
+        vm.stateFilter = "All"
+        vm.favoritesOnly = true
+        await settle()
+        let favorites = try renderedText(mounted, name: "list-after-favorites")
+        for name in ["run-a", "run-b", "stop-c", "wait-d"] {
+            XCTAssertEqual(favorites.contains { $0.value.contains(name) }, name == "run-b")
+        }
+        XCTAssertTrue(favorites.contains { $0.value.contains("10.0.12.84") })
+        // The offscreen host exposes no virtual SwiftUI button labels. Verify the string
+        // shared by the row's accessibility label and help, alongside its rendered data.
+        let labels = vm.visibleInstances(isFavorite: { $0.name == "run-b" }).map {
+            EC2InstanceRow.description(for: $0, locale: Locale(identifier: "en"))
+        }
+        XCTAssertEqual(labels, ["run-b · i-run-b · 10.0.12.84 · Running"])
         XCTAssertEqual(listCalls, 0, "Quick filtering must not refresh AWS resources")
         XCTAssertEqual(detailCalls, 0, "Quick filtering must not select or load an instance")
     }
@@ -342,13 +412,17 @@ final class NativeLayoutPresentationTests: XCTestCase {
         mounted.window.sendEvent(up)
     }
 
-    private func activateSegment(_ title: String, in view: NSView) throws {
-        let control = try XCTUnwrap(descendants(view).compactMap { $0 as? NSSegmentedControl }.first { control in
-            !control.isHiddenOrHasHiddenAncestor && (0..<control.segmentCount).contains { control.label(forSegment: $0) == title }
-        })
-        let index = try XCTUnwrap((0..<control.segmentCount).first { control.label(forSegment: $0) == title })
-        control.selectedSegment = index
-        XCTAssertTrue(control.sendAction(control.action, to: control.target))
+    private func summaryDisclosureArrows(in view: NSView) -> [NSView] {
+        // Only the two native disclosure arrows use square small focus rings in the summary.
+        descendants(view).filter { node in
+            guard String(describing: type(of: node)) == "_FocusRingView", !node.isHiddenOrHasHiddenAncestor else { return false }
+            let size = node.bounds.size
+            return size.width > 0 && size.width <= 20 && size.height > 0 && size.height <= 20
+        }.sorted {
+            let first = $0.convert($0.bounds, to: view).midY
+            let second = $1.convert($1.bounds, to: view).midY
+            return view.isFlipped ? first < second : first > second
+        }
     }
 
     private func descendants(_ view: NSView) -> [NSView] { view.subviews.flatMap { [$0] + descendants($0) } }

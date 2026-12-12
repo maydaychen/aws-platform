@@ -5,7 +5,7 @@ import XCTest
 
 @MainActor
 final class ProfileBarPresentationTests: XCTestCase {
-    func testHeaderUsesWindowWidthAndWrapsWithoutSelectingProfile() throws {
+    func testHeaderKeepsOneRowWithoutSelectingProfile() throws {
         let suite = "ProfileBarPresentation.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
@@ -28,6 +28,8 @@ final class ProfileBarPresentationTests: XCTestCase {
         XCTAssertNil(vm.selectedProfileID)
         XCTAssertEqual(vm.selectedSession?.id, session)
         XCTAssertEqual(vm.profileStatus, .idle)
+        try renderPanel(vm, language: "zh-Hans", scheme: .dark)
+        XCTAssertNil(vm.selectedProfileID)
         vm.selectProfile(id: "production-platform-readonly-profile")
         for (language, scheme) in appearances {
             try render(vm, language: language, scheme: scheme, width: 800, showsRegion: true)
@@ -37,13 +39,17 @@ final class ProfileBarPresentationTests: XCTestCase {
         XCTAssertEqual(vm.profileStatus, .idle)
     }
 
-    func testVerifiedIdentityAndFailureRenderingDoNotRevalidate() throws {
+    func testVerifiedIdentityAndFailureRenderingDoNotRevalidate() async throws {
         let suite = "ProfileBarStatus.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
+        let identity = AWSIdentity(account: "111122223333",
+                                   arn: "arn:aws:sts::111122223333:assumed-role/AWSReservedSSO_ProductionReadOnlyAccess_0123456789abcdef/user-session",
+                                   userID: "offline-preview")
+        var validations = 0
         let vm = ProfileViewModel(defaults: defaults, profileValidator: { _, _ in
-            XCTFail("Rendering status must not revalidate or query AWS")
-            throw HealthError.invalidScope
+            validations += 1
+            return identity
         }, ssoLogin: { _, _ in XCTFail("Rendering status must not sign in") })
         vm.loadProfiles([
             AWSProfile(name: "production-readonly", region: "eu-central-1", ssoStartURL: nil,
@@ -51,17 +57,19 @@ final class ProfileBarPresentationTests: XCTestCase {
         ])
         vm.selectSource(.other)
         vm.selectProfile(id: "production-readonly")
-        let identity = AWSIdentity(account: "111122223333",
-                                   arn: "arn:aws:sts::111122223333:assumed-role/AWSReservedSSO_ProductionReadOnlyAccess_0123456789abcdef/user-session",
-                                   userID: "offline-preview")
-        for status in [ProfileStatus.checking, .valid(identity), .failed("The selected Profile could not be verified.")] {
+        let configured = await vm.configureProvider()
+        XCTAssertTrue(configured)
+        let longError = String(repeating: "The selected Profile could not be verified. ", count: 20)
+        for status in [ProfileStatus.valid(identity), .checking, .failed(longError)] {
             vm.profileStatus = status
             for (language, scheme) in appearances {
                 try render(vm, language: language, scheme: scheme, width: 800, showsRegion: true)
+                try renderPanel(vm, language: language, scheme: scheme)
             }
             XCTAssertEqual(vm.profileStatus, status)
             XCTAssertEqual(vm.selectedProfileID, "production-readonly")
         }
+        XCTAssertEqual(validations, 1, "Rendering a profile must not trigger a new validation")
     }
 
     func testIdentitySummaryShowsRoleWithoutTemporarySessionName() {
@@ -88,15 +96,46 @@ final class ProfileBarPresentationTests: XCTestCase {
         [("en", .light), ("en", .dark), ("zh-Hans", .light), ("zh-Hans", .dark)]
     }
 
+    private func renderPanel(_ vm: ProfileViewModel, language: String, scheme: ColorScheme) throws {
+        let root = ProfileIdentityPanel(vm: vm, onRetry: { XCTFail("Presentation must not retry") },
+                                        onLogin: { XCTFail("Presentation must not sign in") },
+                                        onCancelLogin: { XCTFail("Presentation must not cancel login") })
+            .environment(\.locale, Locale(identifier: language))
+            .environment(\.colorScheme, scheme)
+        let view = NSHostingView(rootView: root)
+        let size = view.fittingSize
+        XCTAssertEqual(size.width, WorkspaceLayout.profilePopoverWidth, accuracy: 1)
+        XCTAssertLessThanOrEqual(size.height, 520, "A long failure must fit below the title bar")
+        let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -10000, y: -10000), size: size),
+                              styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
+        window.contentView = view
+        window.orderBack(nil)
+        defer { window.close() }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        view.layoutSubtreeIfNeeded()
+        let controls = controlFrames(in: view)
+        XCTAssertGreaterThanOrEqual(controls.count, vm.selectedSession == nil ? 3 : 4,
+                                    "Reload, the profile source, optional SSO login and profile search must remain available")
+        for frame in controls {
+            XCTAssertGreaterThanOrEqual(frame.minX, 0)
+            XCTAssertLessThanOrEqual(frame.maxX, size.width)
+            XCTAssertGreaterThanOrEqual(frame.minY, 0)
+            XCTAssertLessThanOrEqual(frame.maxY, size.height)
+        }
+    }
+
     private func render(_ vm: ProfileViewModel, language: String, scheme: ColorScheme, width: Double, showsRegion: Bool) throws {
         let root = ProfileBarView(vm: vm, onRetry: { XCTFail("Layout must not retry a connection") },
                                   onLogin: { XCTFail("Layout must not start login") },
-                                  onCancelLogin: { XCTFail("Layout must not cancel login") }, showsResourceRegion: showsRegion)
-            .frame(width: width, height: 200, alignment: .topLeading)
+                                  onCancelLogin: { XCTFail("Layout must not cancel login") }, showsResourceRegion: showsRegion,
+                                  onQuickJump: { XCTFail("Layout must not open Quick Jump") }, identityPresented: .constant(false))
+            .frame(width: width, height: 66, alignment: .topLeading)
             .environment(\.locale, Locale(identifier: language)).environment(\.colorScheme, scheme)
             .background(Color(nsColor: .windowBackgroundColor))
         let view = NSHostingView(rootView: root)
-        let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: width, height: 200),
+        let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: width, height: 66),
                               styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = view
@@ -105,53 +144,40 @@ final class ProfileBarPresentationTests: XCTestCase {
         defer { window.close() }
         RunLoop.current.run(until: Date().addingTimeInterval(0.1))
         view.layoutSubtreeIfNeeded()
-        // The mounted native tree has one focus-ring view per rendered control,
-        // including disabled Region controls. KeyViewProxy exists only for
-        // focusable controls, so it cannot measure the complete visible layout.
-        let controls = descendants(view).filter {
-            NSStringFromClass(type(of: $0)).hasSuffix("_FocusRingView")
-                && !$0.isHiddenOrHasHiddenAncestor && $0.bounds.width > 0 && $0.bounds.height > 0
-        }
-        let frames = controls.map { controlFrame($0, in: view) }
-        let expectedCount = (showsRegion ? 5 : 3) + (vm.selectedSession != nil || vm.isSigningIn ? 1 : 0)
         let context = "\(language)-\(scheme == .dark ? "dark" : "light")-\(Int(width))-\(showsRegion ? "regional" : "global")-\(vm.selectedSession == nil ? "other" : "sso")-\(vm.selectedProfileID == nil ? "empty" : "selected")"
-        XCTAssertGreaterThanOrEqual(frames.count, expectedCount, context)
-        let firstRowY = try XCTUnwrap(frames.map(\.minY).min())
-        let firstRow = frames.filter { abs($0.minY - firstRowY) < 1 }
-        let session = try XCTUnwrap(firstRow.min { $0.minX < $1.minX }, "The Session control must remain in the first row")
-        let region: NSRect?
-        if showsRegion {
-            region = try XCTUnwrap(frames.filter { $0 != session && abs($0.width - WorkspaceLayout.regionWidth) < 1 }.max {
-                abs($0.minY - $1.minY) > 1 ? $0.minY < $1.minY : $0.minX < $1.minX
-            }, "The fixed-width Region control must remain mounted: \(context)")
+        var frames = controlFrames(in: view)
+        XCTAssertGreaterThanOrEqual(frames.count, 3, context)
+        // A borderless Menu is backed by a native button, not a SwiftUI focus ring.
+        let menuButtons = descendants(view).compactMap { $0 as? NSButton }.filter { !$0.isHiddenOrHasHiddenAncestor }
+        let regionButton = menuButtons.first { $0.title.contains(vm.selectedRegion) }
+        if showsRegion, let regional = regionButton {
+            let label = AWSRegionCatalog.displayName(for: vm.selectedRegion, locale: Locale(identifier: language))
+            XCTAssertTrue(regional.title.contains(label), "Region control must show location and region code: \(context)")
+            XCTAssertGreaterThanOrEqual(regional.bounds.width + 1, regional.intrinsicContentSize.width,
+                                        "Keep the full region code visible: \(context)")
+            XCTAssertEqual(regional.isEnabled, vm.selectedProfile != nil && !vm.isSigningIn, context)
+            frames.append(controlFrame(regional, in: view))
+        } else if showsRegion {
+            let types = Set(descendants(view).map { String(describing: type(of: $0)) })
+            XCTFail("Missing region control in \(context) · \(menuButtons.map(\.title)) · \(types)")
         } else {
-            region = nil
+            XCTAssertNil(regionButton, "Global services must not expose a resource region selector")
         }
-        let profile = try XCTUnwrap(firstRow.filter { $0 != session && $0 != region }.max { $0.width < $1.width },
-                                   "The flexible Profile control must remain beside Session")
-        let retry = try XCTUnwrap(frames.max { $0.midY < $1.midY }, "The Retry control must remain in the last row")
-        XCTAssertLessThan(session.minX, 40, "The Session control must align to the leading content edge")
-        XCTAssertGreaterThanOrEqual(profile.width, WorkspaceLayout.profileMinimum)
-        XCTAssertGreaterThanOrEqual(profile.width, width - 900, "Profile must absorb the extra width")
-        XCTAssertEqual(profile.minY, session.minY, accuracy: 1, "Session and Profile must remain in the same control row")
-        XCTAssertGreaterThan(retry.maxX, width - 24, "Retry must remain at the trailing edge of the status row")
-        XCTAssertGreaterThan(retry.minY, profile.maxY, "Retry must follow the context controls in the status row")
-        if let region {
-            XCTAssertEqual(region.width, WorkspaceLayout.regionWidth, accuracy: 1)
-            if width == 800 && vm.selectedSession != nil {
-                XCTAssertGreaterThan(region.minY, session.maxY, "Region must wrap below the first row")
-                XCTAssertEqual(region.minX, session.minX, accuracy: 1, "The wrapped Region control must align to Session")
-            } else if width >= 1000 {
-                XCTAssertEqual(region.minY, session.minY, accuracy: 1, "Wide windows must keep a single control row")
-            } else {
-                XCTAssertGreaterThanOrEqual(region.minY, session.minY, "Only the Region group may move to a lower control row")
-            }
+        frames.sort { $0.minX < $1.minX }
+        let quickJump = try XCTUnwrap(frames.first, context)
+        let appearance = try XCTUnwrap(frames.last, context)
+        XCTAssertGreaterThanOrEqual(quickJump.minX, 180, "Title bar must leave room for native window controls and title")
+        XCTAssertGreaterThanOrEqual(quickJump.width, 142)
+        XCTAssertGreaterThan(appearance.maxX, width - 26, "Appearance belongs at the trailing edge")
+        for (previous, next) in zip(frames, frames.dropFirst()) {
+            XCTAssertLessThanOrEqual(previous.maxX, next.minX, "Title bar controls must not overlap: \(context)")
         }
         for frame in frames {
             XCTAssertGreaterThanOrEqual(frame.minX, 0)
             XCTAssertLessThanOrEqual(frame.maxX, width)
             XCTAssertGreaterThanOrEqual(frame.minY, 0)
-            XCTAssertLessThanOrEqual(frame.maxY, 200, "Grouped controls and the status row must remain visible")
+            XCTAssertLessThanOrEqual(frame.maxY, 66, context)
+            XCTAssertEqual(frame.midY, 33, accuracy: 3, "All title bar controls must share one row: \(context)")
         }
         let bitmap = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
         view.cacheDisplay(in: view.bounds, to: bitmap)
@@ -168,6 +194,13 @@ final class ProfileBarPresentationTests: XCTestCase {
         case .failed: status = "failed"
         }
         try png.write(to: output.appendingPathComponent("\(language)-\(scheme == .dark ? "dark" : "light")-\(Int(width))-\(showsRegion ? "regional" : "global")-\(selection)-\(status).png"))
+    }
+
+    private func controlFrames(in view: NSView) -> [NSRect] {
+        descendants(view).filter {
+            NSStringFromClass(type(of: $0)).hasSuffix("_FocusRingView")
+                && !$0.isHiddenOrHasHiddenAncestor && $0.bounds.width > 0 && $0.bounds.height > 0
+        }.map { controlFrame($0, in: view) }
     }
 
     private func controlFrame(_ control: NSView, in view: NSView) -> NSRect {

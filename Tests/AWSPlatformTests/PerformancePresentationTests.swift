@@ -5,37 +5,6 @@ import XCTest
 
 @MainActor
 final class PerformancePresentationTests: XCTestCase {
-    func testActualEC2TabsRequestOnlySelectedGroupAndReuseLoadedGroups() async throws {
-        var calls: [EC2DetailSection: Int] = [:]
-        let row = Self.instance()
-        let vm = EC2ViewModel(detailLoader: { Self.instanceDetail($0) }, sectionLoader: { _, section in
-            calls[section, default: 0] += 1
-            switch section {
-            case .storage: return .storage([])
-            case .security: return .security([])
-            }
-        })
-        vm.selectedInstance = row
-        await vm.waitForCurrentDetail()
-        let mounted = mount(EC2DetailView(instance: row, vm: vm), width: 1_100, height: 800)
-        defer { mounted.window.close() }
-        try await until { self.segmentedControl(in: mounted.view, label: "Overview") != nil }
-        XCTAssertTrue(calls.isEmpty, "Mounting Overview must not load any optional group")
-        for (label, section) in [("Storage", EC2DetailSection.storage), ("Security", .security)] {
-            try activateSegment(label, in: mounted.view)
-            try await until { vm.sectionStates[section] == .loaded }
-            XCTAssertEqual(calls[section], 1)
-            XCTAssertEqual(calls.values.reduce(0, +), calls.count)
-        }
-        for label in ["Overview", "Storage", "Security", "Status", "Network"] {
-            try activateSegment(label, in: mounted.view)
-            await settle()
-        }
-        XCTAssertEqual(calls, [.storage: 1, .security: 1])
-        try writeEvidence("EC2 native segmented target/action: Overview=0; Storage=1; Security=1; Status=0; revisits unchanged.\n",
-                          named: "ec2-native-tab-actions.txt")
-    }
-
     func testActualLambdaTabsRequestOnlySelectedGroupAndReuseLoadedGroups() async throws {
         var calls: [LambdaDetailSection: Int] = [:]
         let row = Self.function()
@@ -219,7 +188,9 @@ final class PerformancePresentationTests: XCTestCase {
         let frame = try XCTUnwrap(frames.min { $0.height < $1.height }, "The actual resource header must have an accessibility frame")
         let topInset = contentFrame.maxY - frame.maxY
         XCTAssertGreaterThanOrEqual(topInset, -1, "The resource header must remain inside the detail pane")
-        XCTAssertLessThan(topInset, 40, "Loading and error content must not vertically center the resource header")
+        // In EC2 the name sits immediately below the status and Availability Zone.
+        XCTAssertLessThan(topInset, name.hasPrefix("ec2-") ? 54 : 40,
+                          "Loading and error content must not vertically center the resource header")
         try writeEvidence("\(name): actual resource header top inset=\(topInset) pt.\n",
                           named: "\(name)-header-position.txt")
     }

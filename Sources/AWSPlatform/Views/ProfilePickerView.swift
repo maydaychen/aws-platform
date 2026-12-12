@@ -3,38 +3,7 @@ import SwiftUI
 struct ProfilePickerView: View {
     @Environment(\.locale) private var locale
     @ObservedObject var vm: ProfileViewModel
-    @State private var isPresented = false
     @State private var query = ""
-
-    var body: some View {
-        Button { query = ""; isPresented = true } label: {
-            HStack {
-                Text(vm.selectedProfile?.name ?? L10n.text("Select profile", locale: locale))
-                    .lineLimit(1).truncationMode(.middle)
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.up.chevron.down").font(.caption2)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .disabled(vm.availableProfiles.isEmpty || vm.isSigningIn)
-        .accessibilityLabel(L10n.text("Profile", locale: locale))
-        .help(vm.selectedProfile.map(vm.profileSubtitle) ?? L10n.text("Select profile", locale: locale))
-        .popover(isPresented: $isPresented) {
-            ProfileSearchPopover(vm: vm, query: $query) { id in
-                vm.selectProfile(id: id)
-                isPresented = false
-            }
-            .onExitCommand { isPresented = false }
-        }
-    }
-}
-
-struct ProfileSearchPopover: View {
-    @Environment(\.locale) private var locale
-    @ObservedObject var vm: ProfileViewModel
-    @Binding var query: String
-    let onSelect: (AWSProfile.ID?) -> Void
     @FocusState private var searchFocused: Bool
     @State private var hoveredID: AWSProfile.ID?
     @State private var highlightedID: AWSProfile.ID?
@@ -43,21 +12,20 @@ struct ProfileSearchPopover: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: WorkspaceLayout.controlSpacing) {
-            Text(L10n.text("Select profile", locale: locale)).font(.headline)
             TextField(L10n.text("Search profiles, account IDs or roles", locale: locale), text: $query)
                 .textFieldStyle(.roundedBorder)
                 .focused($searchFocused)
                 .accessibilityIdentifier("profile.search")
                 .onSubmit {
                     if let highlightedID, profiles.contains(where: { $0.id == highlightedID }) {
-                        onSelect(highlightedID)
+                        vm.selectProfile(id: highlightedID)
                     } else if profiles.count == 1 {
-                        onSelect(profiles[0].id)
+                        vm.selectProfile(id: profiles[0].id)
                     }
                 }
             ScrollViewReader { proxy in
                 List {
-                    Button { onSelect(nil) } label: {
+                    Button { vm.selectProfile(id: nil) } label: {
                         Label(L10n.text("Clear profile selection", locale: locale), systemImage: "minus.circle")
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(Rectangle())
@@ -70,7 +38,7 @@ struct ProfileSearchPopover: View {
                         let backgroundColor: Color = isKeyboardHighlighted
                             ? Color.accentColor.opacity(0.14)
                             : (isHovered ? Color.primary.opacity(0.06) : Color.clear)
-                        Button { onSelect(profile.id) } label: {
+                        Button { vm.selectProfile(id: profile.id) } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(profile.name).fontWeight(.medium)
@@ -91,14 +59,14 @@ struct ProfileSearchPopover: View {
                         }
                         .id(profile.id)
                         .buttonStyle(.plain)
-                        .help(subtitle)
+                        .help([profile.name, subtitle].filter { !$0.isEmpty }.joined(separator: "\n"))
                         .onHover { hovering in
                             hoveredID = hovering ? profile.id : (hoveredID == profile.id ? nil : hoveredID)
                         }
                     }
                 }
                 .listStyle(.inset)
-                .frame(height: WorkspaceLayout.profileListHeight)
+                .frame(idealHeight: WorkspaceLayout.profileListHeight, maxHeight: WorkspaceLayout.profileListHeight)
                 .onChange(of: highlightedID) { id in
                     if let id { proxy.scrollTo(id) }
                 }
@@ -108,8 +76,6 @@ struct ProfileSearchPopover: View {
                 Text(L10n.text("No matching profiles", locale: locale)).font(.caption).foregroundColor(.secondary)
             }
         }
-        .padding()
-        .frame(width: WorkspaceLayout.profilePopoverWidth)
         .onMoveCommand(perform: moveSelection)
         .onAppear { searchFocused = true }
         .onChange(of: query) { _ in

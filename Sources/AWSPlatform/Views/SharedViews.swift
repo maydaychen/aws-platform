@@ -93,31 +93,7 @@ struct ListToolbar: View {
                 Text(L10n.text(title, locale: locale))
                     .font(.headline)
                 Spacer()
-                if isLoading {
-                    if reduceMotion {
-                        Text(L10n.text("Loading…", locale: locale)).font(.caption).foregroundColor(.secondary)
-                            .transition(.opacity)
-                    }
-                    Button(action: onCancel) {
-                        Image(systemName: "xmark.circle")
-                    }
-                    .help(L10n.text("Cancel", locale: locale))
-                    .accessibilityLabel(L10n.text("Cancel refresh", locale: locale))
-                }
-                Button(action: onRefresh) {
-                    Image(systemName: "arrow.clockwise")
-                        .opacity(isLoading && !reduceMotion ? 0 : 1)
-                }
-                .disabled(isLoading)
-                .overlay {
-                    if isLoading && !reduceMotion {
-                        ProgressView().controlSize(.small)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                    }
-                }
-                .help(L10n.text(isLoading ? "Loading…" : "Refresh", locale: locale))
-                .accessibilityLabel(L10n.format(isLoading ? "Refreshing %@" : "Refresh %@", L10n.text(title, locale: locale), locale: locale))
+                ListRefreshControls(title: title, isLoading: isLoading, onRefresh: onRefresh, onCancel: onCancel)
             }
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: isLoading)
             ResourceSearchField(text: $searchText, placeholder: searchPlaceholder)
@@ -125,6 +101,43 @@ struct ListToolbar: View {
         .buttonStyle(.borderless)
         .padding(.horizontal, 12)
         .padding(.vertical, 12)
+    }
+}
+
+struct ListRefreshControls: View {
+    @Environment(\.locale) private var locale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let title: String
+    let isLoading: Bool
+    let onRefresh: () -> Void
+    let onCancel: () -> Void
+
+    var body: some View {
+        if isLoading {
+            if reduceMotion {
+                Text(L10n.text("Loading…", locale: locale)).font(.caption).foregroundColor(.secondary)
+                    .transition(.opacity)
+            }
+            Button(action: onCancel) {
+                Image(systemName: "xmark.circle")
+            }
+            .help(L10n.text("Cancel", locale: locale))
+            .accessibilityLabel(L10n.text("Cancel refresh", locale: locale))
+        }
+        Button(action: onRefresh) {
+            Image(systemName: "arrow.clockwise")
+                .opacity(isLoading && !reduceMotion ? 0 : 1)
+        }
+        .disabled(isLoading)
+        .overlay {
+            if isLoading && !reduceMotion {
+                ProgressView().controlSize(.small)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        .help(L10n.text(isLoading ? "Loading…" : "Refresh", locale: locale))
+        .accessibilityLabel(L10n.format(isLoading ? "Refreshing %@" : "Refresh %@", L10n.text(title, locale: locale), locale: locale))
     }
 }
 
@@ -251,7 +264,7 @@ struct NoticeBanner: View {
 
 @MainActor
 final class CopyFeedbackState: ObservableObject {
-    static let defaultDurationNanoseconds: UInt64 = 1_500_000_000
+    nonisolated static let defaultDurationNanoseconds: UInt64 = 1_500_000_000
 
     @Published private(set) var isCopied = false
     private var resetTask: Task<Void, Never>?

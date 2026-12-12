@@ -70,7 +70,11 @@ final class FavoritesViewModelTests: XCTestCase {
         ]
         variants.forEach(vm.toggle)
         XCTAssertEqual(vm.favorites.count, 5)
+        let scope = RecentResourceScope(profileName: "work", accountID: "111111111111")
+        XCTAssertEqual(vm.ec2InstanceIDs(scope: scope, region: "us-east-1"), ["i-example"])
+        XCTAssertTrue(vm.ec2InstanceIDs(scope: nil, region: "us-east-1").isEmpty)
         vm.remove(variants[0])
+        XCTAssertTrue(vm.ec2InstanceIDs(scope: scope, region: "us-east-1").isEmpty)
         XCTAssertEqual(vm.favorites.count, 4)
         XCTAssertTrue(variants.dropFirst().allSatisfy(vm.contains))
     }

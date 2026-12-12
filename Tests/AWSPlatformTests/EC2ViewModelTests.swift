@@ -108,6 +108,9 @@ final class EC2ViewModelTests: XCTestCase {
         await vm.loadInstances()
         await vm.loadInstances()
         XCTAssertTrue(vm.isStale)
+        vm.searchText = "old-profile"
+        vm.stateFilter = "stopped"
+        vm.favoritesOnly = true
         let provider = AWSServiceProvider()
         let scope = S3TransferFixtures.context().scope
         vm.configure(provider: provider, scope: scope, refreshImmediately: false)
@@ -116,6 +119,9 @@ final class EC2ViewModelTests: XCTestCase {
         XCTAssertNil(vm.selectedInstance)
         XCTAssertNil(vm.error)
         XCTAssertFalse(vm.isStale)
+        XCTAssertTrue(vm.searchText.isEmpty)
+        XCTAssertEqual(vm.stateFilter, "All")
+        XCTAssertFalse(vm.favoritesOnly)
     }
 
     @MainActor
@@ -194,6 +200,43 @@ final class EC2ViewModelTests: XCTestCase {
             XCTAssertEqual(vm.loadedCount(for: "pending"), 0)
             XCTAssertEqual(vm.otherStates, [])
         }
+    }
+
+    @MainActor
+    func testFavoritesNarrowStateCountsBeforeSearchAndNeverSelectAnInstance() {
+        let first = makeInstance(id: "i-a", name: "first", imageID: nil)
+        let second = makeInstance(id: "i-b", name: "second", state: "stopped", imageID: nil)
+        let vm = EC2ViewModel()
+        vm.instances = [first, second, makeInstance(id: "i-c", name: "third", imageID: nil)]
+        let isFavorite: (EC2InstanceModel) -> Bool = { $0.id == first.id || $0.id == second.id }
+        vm.favoritesOnly = true
+        vm.searchText = " FIRST "
+        XCTAssertEqual(vm.loadedCount(for: "All", isFavorite: isFavorite), 2)
+        XCTAssertEqual(vm.loadedCount(for: "running", isFavorite: isFavorite), 1)
+        XCTAssertEqual(vm.loadedCount(for: "stopped", isFavorite: isFavorite), 1)
+        XCTAssertEqual(vm.visibleInstances(isFavorite: isFavorite), [first])
+        vm.stateFilter = "stopped"
+        XCTAssertTrue(vm.visibleInstances(isFavorite: isFavorite).isEmpty)
+        XCTAssertNil(vm.selectedInstance)
+        vm.resetFilters(search: "third")
+        XCTAssertEqual(vm.visibleInstances(isFavorite: isFavorite).map(\.id), ["i-c"])
+    }
+
+    @MainActor
+    func testJumpRevealsInstanceHiddenBySearchStateAndFavorites() {
+        let instance = makeInstance(id: "i-loaded", imageID: nil)
+        let vm = EC2ViewModel()
+        vm.instances = [instance]
+        vm.searchText = "missing"
+        vm.stateFilter = "stopped"
+        vm.favoritesOnly = true
+        vm.revealLoadedInstance(id: "i-unknown")
+        XCTAssertNil(vm.selectedInstance)
+        XCTAssertEqual(vm.searchText, "missing")
+        XCTAssertTrue(vm.favoritesOnly)
+        vm.revealLoadedInstance(id: instance.id)
+        XCTAssertEqual(vm.selectedInstance, instance)
+        XCTAssertEqual(vm.visibleInstances(isFavorite: { _ in false }), [instance])
     }
 
     func testRapidSelectionChangeKeepsLatestDetail() async throws {

@@ -2,9 +2,9 @@
 
 ## 当前状态
 
-- 双栏工作台与 Profile 弹窗修复已完成原生渲染和离线回归，并已安装 arm64 本地构建。此次改动尚未公开发布。
-- 已切换为 **0.4.3（28）**通用匿名构建（Universal `arm64` + `x86_64`，macOS 13+），保留 **MIT License** 与 GitHub 公开提交身份：移除依赖 Developer ID 证书签名的 Sparkle 自动更新器及更新清单，设置页提供 GitHub Releases 直达入口；包含 EC2 SSM 交接临时脚本租约与过期残留回收加固，保留规则与边界见 [实施记录](docs/superpowers/plans/2026-10-26-ssm-script-cleanup.md) 与 [发布隐私门禁](docs/release-privacy.md)。
-- Universal `AWSPlatform.app`（含 ZIP 与 DMG 盘内应用）采用纯本地 ad-hoc 签名（`Signature=adhoc`、`TeamIdentifier=not set`），外层 DMG 容器本身未签名，已完成打包、结构化匿名断言、26 个第三方依赖许可与深度隐私扫描；Universal 实机启动、Gatekeeper 首次手动放行、Intel／macOS 13 实机及真实 AWS 账号尚未运行验收。
+- 双栏工作台及 Profile 弹窗已完成原生渲染与离线回归。当前发行版本为 [0.4.4（29）](https://github.com/maydaychen/aws-platform/releases/tag/v0.4.4)，支持 macOS 13 及以上版本。
+- 发布 Universal（`arm64` + `x86_64`）通用包，设置页可打开 GitHub Releases。保留 MIT License 和 GitHub 公开提交身份，构建与分发规则见 [发布隐私门禁](docs/release-privacy.md)。
+- `AWSPlatform.app` 使用本地 ad-hoc 签名，外层 DMG 容器未签名。发布流程校验两种架构、依赖许可、签名和隐私，并将安装包哈希绑定至源码提交。
 - 用户已确认此前版本既有功能的真实账号日常使用通过；平台、权限、数据量及失败路径的专项覆盖仍需补充，不重新作为整体日常使用验收的阻塞。
 
 ## 已实现能力
@@ -49,7 +49,7 @@
 
 | 专项 | 未完成的覆盖 |
 | --- | --- |
-| 新版与平台 | 0.4.3（28）Universal 实机启动、Gatekeeper 首次手动放行与真实账号验证；Intel／macOS 13 实机、真实窗口分栏／键盘／源码滚动及不同资源数据量下的响应 |
+| 新版与平台 | 0.4.4（29）Universal 实机启动、Gatekeeper 首次手动放行与真实账号验证；Intel／macOS 13 实机、真实窗口分栏／键盘／源码滚动及不同资源数据量下的响应 |
 | 退出等待与手动升级 | 通过 GitHub Releases 手动覆盖升级后的偏好保留；S3 传输／AWS CLI 更新期间的退出等待、多窗口、跨进程传输及强制退出行为 |
 | AWS CLI 更新 | 实际官方 PKG 安装和 Homebrew 升级、管理员授权及失败恢复尚未执行；已有版本检测、模拟和脚本验证不代替真实升级验收 |
 | 登录与范围隔离 | SSO 取消／拒绝、登录中切换 Session、共享 Session 的跨账号／角色切换、自定义配置、凭据续期、清空／切换 Profile 后旧数据失效 |

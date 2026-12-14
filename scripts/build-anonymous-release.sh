@@ -2,8 +2,8 @@
 set -euo pipefail
 
 project_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-version="0.4.3"
-build_number="28"
+version="0.4.4"
+build_number="29"
 output_dir=""
 allow_dirty=0
 
@@ -125,10 +125,11 @@ Universal macOS build (Apple Silicon & Intel, macOS 13+). \`AWSPlatform.app\` us
 
 ## Changes
 
-- Build and distribute a single **Universal** (\`arm64\` + \`x86_64\`) anonymous package with bundled third-party licenses.
-- Harden profile/credential generation scope isolation, async AWS config loading, S3 download commit/ACL safety, Auto Scaling default template version resolution, and keyboard/detail UI interactions.
-- Harden EC2 SSM handoff script lease tracking and expired temporary script cleanup.
-- Remove the Sparkle in-app updater and certificate-bound update feeds; settings now link directly to GitHub Releases.
+- Browse resources and details side by side, and switch between Space Blue and Mist Silver from the title bar.
+- Filter EC2 instances by state or favorites. Review inbound and outbound rules before security group details.
+- Find a Profile in a taller search field. Short status messages leave more room for results.
+- Press **Command-K** to jump to a resource, or open supported resources in the AWS console.
+- Format JSON logs, highlight search matches, inspect permissions in access errors, and see confirmation when you copy a value.
 
 ## Installation & Gatekeeper Notice
 
@@ -145,10 +146,11 @@ Universal macOS build (Apple Silicon & Intel, macOS 13+). \`AWSPlatform.app\` us
 
 ## 更新内容
 
-- 切换为单一 **Universal**（\`arm64\` + \`x86_64\`）匿名安装包，并在应用内附带完整第三方依赖许可证。
-- 补齐服务端身份代次与作用域隔离、AWS 配置异步读取、S3 下载原子提交与继承 ACL 防护、Auto Scaling 默认启动模板版本解析及列表／详情交互细节。
-- 加固 EC2 SSM 会话交接临时脚本租约追踪与过期残留回收逻辑。
-- 移除依赖证书签名的 Sparkle 应用内更新器与更新清单，设置页提供 GitHub Releases 直达入口。
+- 主窗口采用双栏布局，资源列表与详情并排显示，顶栏可切换深空蓝与雾银白。
+- EC2 实例支持按状态和收藏筛选。安全页优先显示入站和出站规则，再列出安全组详情。
+- 加高 Profile 搜索框，缩短状态提示下方的留白，让列表显示更多账号。
+- 按 **Command-K** 快速定位资源，也可以在 AWS 控制台打开支持的资源。
+- 日志支持 JSON 格式化和关键词高亮，权限错误中可查看相关操作，复制成功后有明确提示。
 
 ## 安装与首次打开放行说明
 

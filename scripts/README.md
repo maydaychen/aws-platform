@@ -33,7 +33,7 @@
 
 可用 `--output-dir DIRECTORY` 将本次构建输出到指定目录，匿名发布脚本使用这个入口隔离暂存产物。
 
-两个构建脚本均接受 `--version VERSION` 和 `--build-number NUMBER`，默认值为 `0.4.3` 和 `28`（`build-universal.sh` 还支持 `--architecture universal|arm64|x86_64`，默认为 `universal`）。版本使用三段数字，build 使用正整数。
+两个构建脚本均接受 `--version VERSION` 和 `--build-number NUMBER`，默认值为 `0.4.4` 和 `29`（`build-universal.sh` 还支持 `--architecture universal|arm64|x86_64`，默认为 `universal`）。版本使用三段数字，build 使用正整数。
 
 ## 匿名公开 Release 打包
 
@@ -42,7 +42,7 @@
 ```bash
 swift package --force-resolved-versions resolve
 export AWSPLATFORM_PRIVACY_PATTERNS_FILE="$HOME/Library/Application Support/AWSPlatform/ReleasePrivacy/private-patterns.json"
-./scripts/build-anonymous-release.sh --version 0.4.3 --build-number 28
+./scripts/build-anonymous-release.sh --version 0.4.4 --build-number 29
 ```
 
 脚本会在 `.tmp/anonymous-release/` 临时目录内构建 Universal `AWSPlatform.app`、嵌入 Swift 兼容运行库并随包附带 26 个已锁定依赖与运行库许可、执行构建路径重映射与 `strip -S`；默认要求工作区干净（仅本地调试时可传 `--allow-dirty`），并在解包前先校验 `.zip` 归档头与路径，在解压 `.zip`、创建并只读挂载 `.dmg` 后分别运行 `anonymous_release_check.py`（逐架构检查 `lipo -archs` 返回的全部切片）与 `privacy_scan.py`。为防止误删或覆盖已有产物，若 `--output-dir` 指向已存在的路径会直接拒绝构建。
